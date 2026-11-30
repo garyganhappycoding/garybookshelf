@@ -5,6 +5,7 @@ import { pendingMonthly } from "@/lib/programme/monthly";
 import { scoreEssay } from "@/lib/programme/essayscore";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clean } from "@/lib/community";
+import { awardAbility } from "@/lib/programme/abilities";
 
 export type MonthlyState = { error?: string; ok?: boolean };
 
@@ -23,6 +24,7 @@ export async function saveMonthlyAction(_: MonthlyState, form: FormData): Promis
     if (!s) return { error: "批改暂时失败，请稍后再交一次（先把你写的内容复制起来，以免丢失）。" };
     const { error } = await admin.from("programme_essay_tests").upsert({ user_id: a.userId, lang, kind: "monthly", period: month, question, essay, score: s.score, label: s.label, result: s.result, model: s.model, created_at: new Date().toISOString() }, { onConflict: "user_id,lang,kind,period" });
     if (error) return { error: "保存失败，请再试一次。" };
+    await awardAbility(a.userId, lang, "essay", `monthly-${month}`); // a full essay: +3 to each ability
   }
   revalidatePath("/programme", "layout");
   return { ok: true };

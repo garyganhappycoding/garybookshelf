@@ -10,8 +10,9 @@ import { myHistoryRows } from "@/lib/programme/profile";
 import { addDays, buildCalendar, facts, key, parse, programmeEnd, realHistory } from "@/lib/programme/calendar";
 import { opened, type Lang } from "@/lib/programme/content";
 import { postComment, report, submitAnswer } from "@/lib/programme/daily";
+import { awardAbility, taskForDay, type Points } from "@/lib/programme/abilities";
 
-export type Result = { error?: string; ok?: boolean; status?: string; badge?: Won; badges?: Won[] };
+export type Result = { error?: string; ok?: boolean; status?: string; badge?: Won; badges?: Won[]; gain?: Points };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,6 +46,9 @@ export async function answerAction(_: Result, form: FormData): Promise<Result> {
   if (scored) {
     await createAdminClient().from("programme_essay_tests").upsert({ user_id: a.userId, lang: l, kind: "weekly", period: found.week.n, question: questionFor(found.week), essay: built.answer, score: scored.score, label: scored.label, result: scored.result, model: scored.model, created_at: new Date().toISOString() }, { onConflict: "user_id,lang,kind,period" });
   }
+  // Ability points (vocab, sentences, elaborating, brainstorm): earned once per finished task, late or not, English and Malay alike.
+  const task = taskForDay(found.day.key, !!built.test);
+  const gain = task ? await awardAbility(a.userId, l, task, task === "essay" ? `weekly-${found.week.n}` : day) : null;
   // A day handed in on time counts toward the streak; the streak can win a badge (variable timing).
   let badges: Result["badges"];
   if (!a.isAdmin && day === a.today) {
@@ -55,7 +59,7 @@ export async function answerAction(_: Result, form: FormData): Promise<Result> {
   }
   revalidatePath("/programme/today");
   revalidatePath("/programme/badges");
-  return { ok: true, status: r.status, badges, badge: badges?.[0] };
+  return { ok: true, status: r.status, badges, badge: badges?.[0], gain: gain ?? undefined };
 }
 
 /** The student picks whether the instructions are shown in English or Chinese. */

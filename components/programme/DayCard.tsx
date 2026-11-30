@@ -5,6 +5,7 @@ import { answerAction, reportAction, setInstructionLangAction, type Result } fro
 import BlockView from "./BlockView";
 import FlashQuiz from "./FlashQuiz";
 import HighlightEssay from "./HighlightEssay";
+import { ABILITIES } from "@/lib/programme/ability-labels";
 
 export type CardData = {
   label: { zh: string; en: string }; minutes: number; blocks: Block[]; response: Response;
@@ -105,6 +106,15 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
         </span>
       </div>
 
+      {res.gain && (
+        <div className="rounded-2xl border border-sage-500/40 bg-sage-400/15 p-4 text-sm">
+          <p className="font-medium">{T("能力 +", "Ability points: ")}</p>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {ABILITIES.filter((x) => res.gain![x.key] > 0).map((x) => <span key={x.key}>{x[ilang === "zh" ? "zh" : "en"]} <b>+{res.gain![x.key]}</b></span>)}
+            <a href="/programme/abilities" className="underline text-ink/60">{T("看我的能力", "See my abilities")}</a>
+          </p>
+        </div>
+      )}
       {res.badge && (
         <a href="/programme/badges" className="block rounded-2xl border border-clay-400 bg-clay-400/15 p-4 text-center">
           <p className="text-2xl" aria-hidden>🏅</p>

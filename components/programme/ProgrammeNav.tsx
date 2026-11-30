@@ -7,6 +7,7 @@ import { logout } from "@/actions/auth";
 const TABS = [
   { href: "/programme", label: "日历", id: "calendar" },
   { href: "/programme/today", label: "今天", id: "today" },
+  { href: "/programme/abilities", label: "能力", id: "abilities" },
   { href: "/programme/badges", label: "徽章", id: "badges" },
   { href: "/programme/settings", label: "设置", id: "settings" },
 ] as const;
@@ -16,6 +17,7 @@ function Icon({ id }: { id: string }) {
     <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
       {id === "today" && <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>}
       {id === "calendar" && <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></>}
+      {id === "abilities" && <><path d="M5 20V12M12 20V5M19 20V9" /></>}
       {id === "badges" && <><path d="M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 1-3-3V4z" /><path d="M9 4v13a3 3 0 0 0 3 3" /></>}
       {id === "settings" && <><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></>}
     </svg>

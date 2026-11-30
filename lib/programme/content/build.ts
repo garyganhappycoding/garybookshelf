@@ -24,6 +24,29 @@ const T = (zh: string, en: string): L => ({ zh, en });
 const TODAY = T("今天做什么", "What to do today");
 const CHECKS = T("AI 会检查", "What the AI checks");
 
+/**
+ * The words of the week. Gary (30 Nov 2026): the 10 words on Day 1 must come from the essay itself, so that Day 2 (highlight them in the essay) makes sense.
+ * They are the essay's own good phrases (its vocabulary table) that really appear in the essay, then any other listed word that appears; at most 10.
+ * The example sentence is the sentence of the essay that uses the word. A week whose essay has fewer than 10 such words simply has fewer.
+ */
+export function essayWords(d: WeekData): WeekData["words"] {
+  const parts = [d.essayTitle ?? "", ...d.paragraphs].filter(Boolean);
+  const text = parts.join(" ").toLowerCase();
+  const sentences = parts.flatMap((p) => p.split(/(?<=[.!?])\s+/)).map((x) => x.trim()).filter(Boolean);
+  const out: WeekData["words"] = [];
+  const chosen: string[] = [];
+  const add = (word: string, zh: string, example: string | null) => {
+    const c = core(word).toLowerCase();
+    if (c.length <= 2 || !text.includes(c) || out.length >= 10) return;
+    if (chosen.some((x) => x.includes(c) || c.includes(x))) return; // skip a phrase that sits inside another chosen one
+    chosen.push(c);
+    out.push({ word: core(word), zh, example: sentences.find((s) => s.toLowerCase().includes(c)) ?? example });
+  };
+  for (const g of d.goodPhrases) add(g.phrase, g.zh, null);
+  for (const w of d.words) add(w.word, w.zh, w.example);
+  return out;
+}
+
 /** Words of the list that really appear in the essay (blue), and the essay's own good phrases that appear (red). */
 export function highlights(d: WeekData) {
   const text = [d.essayTitle ?? "", ...d.paragraphs].join(" ").toLowerCase();
@@ -33,7 +56,8 @@ export function highlights(d: WeekData) {
   return { blue, red };
 }
 
-export function makeWeek(d: WeekData): Week {
+export function makeWeek(data: WeekData): Week {
+  const d: WeekData = { ...data, words: essayWords(data) };
   const lang = d.lang === "bi" ? "BI" : "BM";
   const hasEssay = !!d.essayTitle && d.paragraphs.length > 0;
   const title = d.essayTitle ?? "";
@@ -65,13 +89,14 @@ export function makeWeek(d: WeekData): Week {
   const tue: Day = { key: "tue", label: T("第 2 天", "Day 2"), minutes: 10, blocks: !hasEssay ? [notReady] : [
     { id: "steps", type: "steps", title: TODAY, items: [
       T("读下面的范文。", "Read the model essay below."),
-      T("用蓝色标出本周词表里，出现在范文里的词。", "Highlight in blue the words from this week's list that appear in the essay."),
-      T("用红色标出你觉得好的词和短语。", "Highlight in red the words and phrases that you think are good."),
+      T("点一下文章里的词，它就会变色。再点一下同一个词，颜色就取消。", "Tap a word in the essay and it changes colour. Tap the same word again to remove the colour."),
+      T("先选「蓝」，把本周 10 个词在范文里找出来，每个都点一下。这 10 个词都在范文里。", "Pick blue first and find this week's 10 words in the essay: tap each one. All 10 words are in the essay."),
+      T("再选「红」，点你觉得好的词和短语。", "Then pick red and tap the other words and phrases that you think are good."),
       T("交出去，对照答案。", "Submit, then compare with the answer."),
     ] },
     { id: "essay", type: "text", interactive: true, title: T("范文（先选颜色，再点你要标的词）", "Model essay (pick a colour, then tap the words to highlight)"), paragraphs: essayParas },
     { id: "answer", type: "text", reveal: true, title: T("答案（交了之后才显示）", "Answer (shown after submitting)"), paragraphs: essayParas, highlight: marks,
-      note: T(`蓝色是本周的词，范文里有 ${blue.length} 个。红色是范文里的好词好句，来自你的范文词汇表。`, `Blue = this week's words (${blue.length} of the ${d.words.length} are in this essay). Red = the good words and phrases from the essay's own vocabulary table.`) },
+      note: T(`蓝色是本周的 ${blue.length} 个词，都在这篇范文里。红色是范文里其他的好词好句，来自你的范文词汇表。`, `Blue = this week's ${blue.length} words, all in this essay. Red = the other good words and phrases from the essay's own vocabulary table.`) },
   ] };
 
   const qBlock: Block | null = d.points.length

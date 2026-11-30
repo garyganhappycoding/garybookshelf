@@ -1,7 +1,7 @@
 import ProgrammeNav from "@/components/programme/ProgrammeNav";
 
 // Every programme page sits in this frame: a sidebar on the left (a drawer on phones) and the page on the right.
-export default function Shell({ active, admin = false, wide = false, children }: { active?: "calendar" | "today" | "badges" | "settings" | "join"; admin?: boolean; wide?: boolean; children: React.ReactNode }) {
+export default function Shell({ active, admin = false, wide = false, children }: { active?: "calendar" | "today" | "abilities" | "badges" | "settings" | "join"; admin?: boolean; wide?: boolean; children: React.ReactNode }) {
   return (
     <div className="md:flex">
       <ProgrammeNav active={active} admin={admin} bare={active === "join"} />
