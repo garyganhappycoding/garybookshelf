@@ -2,7 +2,7 @@ import Shell from "@/components/programme/Shell";
 import ResultsForm from "@/components/programme/ResultsForm";
 import { requireProgramme } from "@/lib/programme/gate";
 import { getProfile } from "@/lib/programme/profile";
-import { PARTS, SUBJECTS, mySets } from "@/lib/programme/results";
+import { PARTS, SUBJECTS, SUBJECTS_BASIC, EXTRA_SUBJECTS, mySets } from "@/lib/programme/results";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "成绩 · 陪你读书", robots: { index: false, follow: false } };
@@ -26,7 +26,9 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
 
       {kind && (
         <ResultsForm kind={kind} examId={exam?.id ?? ""} title={kind === "exam" ? `${exam!.name.replace(/（.*?）/g, "")}的成绩` : "开始之前的成绩"}
-          subjects={[...SUBJECTS]} parts={PARTS} existing={current?.marks ?? {}} />
+          subjects={kind === "exam" && base ? Object.keys(base.marks) : [...SUBJECTS]} parts={PARTS} existing={current?.marks ?? {}}
+          levels={kind === "baseline" ? { basic: [...SUBJECTS_BASIC], full: [...SUBJECTS] } : undefined} extras={[...EXTRA_SUBJECTS]}
+          defaultForm={p.form === 5 ? 4 : 3} />
       )}
 
       {sets.length > 0 && (

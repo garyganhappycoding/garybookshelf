@@ -4,7 +4,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Exam } from "./calendar";
 
+// Form 4 and Form 5 (2026): the full list. Form 3 and below have no Biology, Physics or Chemistry: only the basic subjects (Gary, 29 Nov 2026).
 export const SUBJECTS = ["Bahasa Melayu", "English", "Mathematics", "Additional Mathematics", "Sejarah", "Biology", "Physics", "Chemistry", "华文"] as const;
+export const SUBJECTS_BASIC = ["Bahasa Melayu", "English", "Mathematics", "Sains", "Sejarah", "华文"] as const;
+/** Subjects a student can add with one tap when theirs is not in the list. */
+export const EXTRA_SUBJECTS = ["Geografi", "Sains Komputer", "Pendidikan Islam", "Pendidikan Moral", "Ekonomi", "Prinsip Perakaunan", "Perniagaan", "Pendidikan Seni Visual"] as const;
 const MAX_FILE = 10 * 1024 * 1024, MAX_PAPERS = 8;
 
 /** Optional parts a student may fill in if they know them (otherwise only the total). */
