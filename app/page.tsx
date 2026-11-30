@@ -1,6 +1,7 @@
 import Link from "@/components/Link";
 import TypingWord from "@/components/TypingWord";
 import ReplyCard from "@/components/ReplyCard";
+import BetaBanner from "@/components/BetaBanner";
 
 // Homepage in the Cerdek style: one headline, one main button, then a grid of small feature cards that each show what the
 // thing looks like, and a short FAQ.
@@ -33,6 +34,7 @@ const FAQ = [
 export default function HomePage() {
   return (
     <div>
+      <BetaBanner />
       {/* HERO: one headline, one button */}
       <section className="max-w-3xl mx-auto px-5 pt-14 pb-12 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}

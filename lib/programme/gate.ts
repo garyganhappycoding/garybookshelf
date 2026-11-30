@@ -33,6 +33,11 @@ function betaToday(b: { demo_today: string | null; added_at: string }): string {
   return key(addDays(parse(b.demo_today ?? "2027-01-04"), days));
 }
 
+/** True when this email is on the beta list and the programme is still closed (used by the homepage banner). */
+export async function isBetaTester(email: string): Promise<boolean> {
+  return !programmeOpen() && !!(await betaRow(email));
+}
+
 /** A beta tester's row (with the optional date Gary set for them), or null when this email is not on the list. */
 async function betaRow(email: string): Promise<{ demo_today: string | null; added_at: string } | null> {
   if (!email) return null;
