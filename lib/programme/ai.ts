@@ -30,9 +30,9 @@ export type Feedback = { feedback: string; sure: boolean };
 export async function feedbackOn(task: string, lang: "BM" | "BI", answer: string): Promise<Feedback | null> {
   return ask<Feedback>(
     `You give short, kind feedback to a Malaysian secondary-school student (Form 4 or 5) on one daily ${lang === "BM" ? "Bahasa Melayu" : "English"} task. ` +
-      "Write the feedback in simple Chinese with the example words in the task language. Say what is clear, then give ONE next step, in under 80 words. " +
+      "Write the feedback in simple Chinese with the example words in the task language. Say what is clear. Then give ONE next step only when there is a real, practical one; when the task text says practical advice is optional, or there is nothing useful to add, skip the next step and stop after what is good. Under 80 words. " +
       "Only comment on what the student actually wrote. Do not invent marks, scores or exam rules. " +
-      "Set sure=false if the answer is off-topic, unreadable, or you are not confident the feedback is correct.",
+      "Set sure=false if the answer is off-topic, unreadable, or you are not confident the feedback is correct. Do NOT set sure=false just because you have no practical advice to give.",
     `Task: ${task}\n\nStudent answer:\n${answer.slice(0, 3000)}`,
     { type: "object", properties: { feedback: { type: "string" }, sure: { type: "boolean" } }, required: ["feedback", "sure"], additionalProperties: false },
     "programme_feedback",

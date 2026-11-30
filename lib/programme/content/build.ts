@@ -1,6 +1,7 @@
 // Turns one extracted WeekData (see brand/PROGRAMME-CONTENT-SPEC.md) into the day cards, in the same shape as the
 // week 1 model Gary reviewed. Only Gary's own text goes into the data; the wording below is instructions only.
 import type { Block, Day, L, Week } from "../week-content";
+import FILL from "./fill.json";
 
 export type WeekData = {
   n: number; lang: "bi" | "bm"; theme: string; level?: string | null;
@@ -18,6 +19,10 @@ const THEME_ZH: Record<string, string> = {
   "People & Culture": "人与文化", "Teenagers & Society": "青少年与社会", "Travel / Leisure / Home": "旅行、休闲与家", "Review": "评论", "Report": "报告", "Story": "故事",
 };
 
+const overlap = (a: string, b: string) => {
+  const A = a.split(" "), B = new Set(b.split(" ")), shared = A.filter((x) => B.has(x)).length;
+  return shared >= 3 && shared >= Math.min(A.length, B.size) * 0.6;
+};
 const core = (w: string) => w.replace(/…/g, "").replace(/\s+/g, " ").trim();
 const joinIdx = (d: WeekData, idx: number[]) => idx.filter((i) => d.paragraphs[i] !== undefined).map((i) => d.paragraphs[i]);
 const T = (zh: string, en: string): L => ({ zh, en });
@@ -38,12 +43,16 @@ export function essayWords(d: WeekData): WeekData["words"] {
   const add = (word: string, zh: string, example: string | null) => {
     const c = core(word).toLowerCase();
     if (c.length <= 2 || !text.includes(c) || out.length >= 10) return;
-    if (chosen.some((x) => x.includes(c) || c.includes(x))) return; // skip a phrase that sits inside another chosen one
+    if (chosen.some((x) => x.includes(c) || c.includes(x) || overlap(x, c))) return; // skip a phrase that sits inside, or mostly repeats, another chosen one
     chosen.push(c);
     out.push({ word: core(word), zh, example: sentences.find((s) => s.toLowerCase().includes(c)) ?? example });
   };
   for (const g of d.goodPhrases) add(g.phrase, g.zh, null);
   for (const w of d.words) add(w.word, w.zh, w.example);
+  // Still short of 10 (the essay's own table has too few): extra words copied from the essay text itself, picked by the AI (fill.json).
+  // Their Chinese meaning is AI-written and not yet checked by Gary.
+  const extra = (FILL as Record<string, { phrase: string; zh: string }[]>)[`${d.lang === "bi" ? "BI" : "BM"}-${d.n}`] ?? [];
+  for (const e of extra) add(e.phrase, e.zh, null);
   return out;
 }
 
