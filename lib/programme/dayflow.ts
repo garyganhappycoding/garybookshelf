@@ -59,7 +59,9 @@ export function aiTask(week: Week, day: Day) {
   const vocab = week.days.flatMap((d) => d.blocks).find((b) => b.type === "vocab");
   const words = vocab && vocab.type === "vocab" ? vocab.rows.map((r) => r.word.replace(/…/g, "").trim()).join("; ") : "";
   return `This week's words are: ${words}. ${day.label.en} of the week on "${week.essay}". Task: ${steps && steps.type === "steps" ? steps.items.map(en).join(" ") : ""} ` +
-    `The AI should check: ${checks && checks.type === "checks" ? checks.items.map(en).join(" ") : "that the answer fits the task"} Do not check or mention word counts.`;
+    `The AI should check: ${checks && checks.type === "checks" ? checks.items.map(en).join(" ") : "that the answer fits the task"} Do not check or mention word counts.` +
+    // Days 3, 4 and 5 (opening, one point, conclusion): practical advice is optional (Gary, 30 Nov 2026).
+    (["wed", "thu", "fri"].includes(day.key) ? " Practical advice is optional for this task: if the answer already does what the task asks, only say what is good and stop. Do not invent an improvement or a next step." : "");
 }
 
 export function build(week: Week, day: Day, form: FormData, ilang: Ilang): Built {
