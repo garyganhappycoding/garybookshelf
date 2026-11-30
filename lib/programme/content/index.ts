@@ -1,6 +1,6 @@
 // The weekly content the programme serves. Data: data.bi.json / data.bm.json, merged from raw/*.json by scripts/build-content.mjs.
 // Week 1 BI is the hand-reviewed model Gary approved; every other week is generated from its data by makeWeek().
-import { BI_WEEK1, type Block, type Day, type Week } from "../week-content";
+import type { Block, Day, Week } from "../week-content";
 import { makeWeek, type WeekData } from "./build";
 import { addGuidance } from "./guidance";
 import bi4 from "./data.f4.bi.json";
@@ -18,7 +18,7 @@ const DATA = {
   f5: { BI: bi5 as unknown as WeekData[], BM: bm5 as unknown as WeekData[] },
 };
 const QUESTIONS: Record<FormKey, number[]> = { f4: q4 as number[], f5: q5 as number[] };
-const OVERRIDE: Record<string, Week> = { "f4-BI-1": BI_WEEK1 }; // the hand-reviewed week 1 (Form 4)
+const OVERRIDE: Record<string, Week> = {}; // week 1 used to be hand-written; since 30 Nov 2026 it is built from the data like every week (its 10 words come from the essay)
 
 const has = (d: Day, id: string) => d.blocks.some((b: Block) => b.id === id);
 
