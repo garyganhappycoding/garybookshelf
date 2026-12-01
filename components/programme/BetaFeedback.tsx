@@ -9,25 +9,26 @@ const TIMES: [string, string][] = [["lt10", "少过 10 分钟"], ["10to20", "10 
 const HELPFUL: [string, string][] = [["yes", "有帮助"], ["ok", "一般"], ["no", "没有帮助"]];
 
 // The beta testers' daily feedback box. It sits under the day's task; it can be sent again the same day to change the answer.
-export default function BetaFeedback({ day, submitted, saved }: { day: string; submitted: boolean; saved: BetaFeedbackValues | null }) {
+export default function BetaFeedback({ day, lang, submitted, saved }: { day: string; lang: "BI" | "BM"; submitted: boolean; saved: BetaFeedbackValues | null }) {
+  const name = lang === "BM" ? "马来文" : "英文";
   const [state, action, pending] = useActionState(betaFeedbackAction, init);
   const radio = "flex min-h-11 items-center gap-2 rounded-xl border border-ink/15 bg-white px-3 text-sm has-[:checked]:border-clay-600 has-[:checked]:bg-clay-400/15";
   const text = "w-full rounded-lg border border-ink/20 bg-white p-2 text-sm";
   if (!submitted) {
     return (
       <div className="card mt-4">
-        <p className="font-medium">今日反馈（内测）</p>
-        <p className="mt-1 text-sm text-ink/60">做完并交上今天的作业之后，这里会出现一个很短的反馈表。每天 2 分钟，帮我把这个功课变得更好。</p>
+        <p className="font-medium">今日{name}反馈（内测）</p>
+        <p className="mt-1 text-sm text-ink/60">做完并交上今天的{name}作业之后，这里会出现一个很短的反馈表。英文和马来文各填一份，每份 2 分钟，帮我把这个功课变得更好。</p>
       </div>
     );
   }
   return (
     <form action={action} className="card mt-4 space-y-4">
-      <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="day" value={day} /><input type="hidden" name="lang" value={lang} />
       <div>
-        <p className="font-medium">今日反馈（内测）</p>
-        <p className="mt-1 text-sm text-ink/70">每天 2 分钟就好。请<b>写得具体</b>：哪一步、你以为会怎样、结果怎样。
-          「不错」对我帮助不大；「第 3 步我不知道要写几个字」对我帮助很大。{saved ? " 你今天已经交过了，可以修改再送出。" : ""}</p>
+        <p className="font-medium">今日{name}反馈（内测）</p>
+        <p className="mt-1 text-sm text-ink/70">这一份是关于今天的<b>{name}</b>。每份 2 分钟就好。请<b>写得具体</b>：哪一步、你以为会怎样、结果怎样。
+          「不错」对我帮助不大；「第 3 步我不知道要写几个字」对我帮助很大。{saved ? " 你今天的{name}反馈已经交过了，可以修改再送出。" : ""}</p>
       </div>
 
       <fieldset>

@@ -12,7 +12,7 @@ export default async function BetaFeedbackPage({ searchParams }: { searchParams:
   const only = sp.who && emails.includes(sp.who) ? sp.who : null;
   const ids = only ? userIds.filter((id) => who.get(id) === only) : userIds;
   const { data } = ids.length
-    ? await admin.from("programme_beta_feedback").select("user_id, day, time_spent, ai_helpful, ai_why, stuck, change, badges_note, updated_at").in("user_id", ids).order("updated_at", { ascending: false }).limit(500)
+    ? await admin.from("programme_beta_feedback").select("user_id, day, lang, time_spent, ai_helpful, ai_why, stuck, change, badges_note, updated_at").in("user_id", ids).order("updated_at", { ascending: false }).limit(500)
     : { data: [] as any[] };
   const groups = byTester((data ?? []) as any[], who);
   return (
@@ -32,7 +32,7 @@ export default async function BetaFeedbackPage({ searchParams }: { searchParams:
           <h2 className="font-medium break-all">{email} <span className="text-sm text-ink/50">({rows.length})</span></h2>
           {rows.map((f: any, i: number) => (
             <div key={i} className="card text-sm space-y-1">
-              <p className="text-xs text-ink/60">day {f.day} · {TIME_ZH[f.time_spent] ?? "—"} · AI: {HELPFUL_ZH[f.ai_helpful] ?? "—"}</p>
+              <p className="text-xs text-ink/60">day {f.day} · <b className="text-ink/80">{f.lang === "BM" ? "Malay" : "English"}</b> · {TIME_ZH[f.time_spent] ?? "—"} · AI: {HELPFUL_ZH[f.ai_helpful] ?? "—"}</p>
               {f.ai_why && <p><span className="text-ink/50">AI feedback: </span>{f.ai_why}</p>}
               {f.stuck && <p><span className="text-ink/50">Stuck on: </span>{f.stuck}</p>}
               {f.change && <p><span className="text-ink/50">Change one thing: </span>{f.change}</p>}
