@@ -20,6 +20,7 @@ export default async function BetaFeedbackPage({ searchParams }: { searchParams:
       <Link href="/admin/programme-beta" className="text-sm text-clay-600">&larr; Beta testers</Link>
       <h1 className="text-2xl font-medium">Beta feedback ({(data ?? []).length})</h1>
       <nav className="flex flex-wrap gap-2 text-sm">
+        <Link href="/admin/programme-beta/progress" className="rounded-full border border-ink/15 px-3 py-1">Progress table</Link>
         <span className="rounded-full bg-clay-400/25 px-3 py-1 font-medium">Feedback</span>
         <Link href={`/admin/programme-beta/answers${only ? `?who=${encodeURIComponent(only)}` : ""}`} className="rounded-full border border-ink/15 px-3 py-1">Answers</Link>
       </nav>
