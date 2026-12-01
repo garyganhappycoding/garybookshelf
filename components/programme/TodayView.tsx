@@ -126,7 +126,7 @@ export default function TodayView({ data }: { data: TodayData }) {
               </>
             )}
           </div>
-          {data.beta && <BetaFeedback day={data.day} submitted={data.submitted} saved={data.beta.saved} />}
+          {data.beta && <BetaFeedback key={`${data.day}-${data.lang}`} day={data.day} lang={data.lang} submitted={data.submitted} saved={data.beta.saved} />}
         </>
       )}
     </div>
