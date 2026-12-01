@@ -1,19 +1,10 @@
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
 import Link from "@/components/Link";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { assertAdmin } from "./shared";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Beta testers · 陪你读书", robots: { index: false, follow: false } };
-
-async function assertAdmin() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (p?.role !== "admin") notFound();
-}
 
 async function addAction(form: FormData) {
   "use server";
@@ -32,21 +23,6 @@ async function removeAction(form: FormData) {
   revalidatePath("/admin/programme-beta");
 }
 
-// You may replace the feedback the student sees with your own words (the AI's version is then gone from the student's page).
-async function replyAction(form: FormData) {
-  "use server";
-  await assertAdmin();
-  const text = String(form.get("feedback") ?? "").trim().slice(0, 1500);
-  if (!text) return;
-  await createAdminClient().from("programme_submissions").update({ ai_feedback: text, ai_status: "done" }).eq("id", String(form.get("id")));
-  revalidatePath("/admin/programme-beta");
-}
-
-const TIME_ZH: Record<string, string> = { lt10: "under 10 min", "10to20": "10-20 min", "20to30": "20-30 min", gt30: "over 30 min" };
-const HELPFUL_ZH: Record<string, string> = { yes: "helpful", ok: "so-so", no: "not helpful" };
-const AI_ZH: Record<string, string> = { pending: "等 AI", done: "AI 已回", waiting_gary: "等你回", failed: "AI 失败" };
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
 export default async function BetaPage() {
   await assertAdmin();
   const admin = createAdminClient();
@@ -56,19 +32,15 @@ export default async function BetaPage() {
   const { data: profiles } = emails.length ? await admin.from("profiles").select("email").in("email", emails) : { data: [] as { email: string }[] };
   const signedUp = new Set((profiles ?? []).map((p) => p.email.toLowerCase()));
 
-  // what the testers have handed in lately: the answer next to the AI's feedback, so you can check both
-  const { data: ids } = emails.length ? await admin.from("profiles").select("id, email").in("email", emails) : { data: [] as { id: string; email: string }[] };
-  const who = new Map((ids ?? []).map((i) => [i.id, i.email]));
-  const userIds = [...who.keys()];
-  const { data: feedback } = userIds.length
-    ? await admin.from("programme_beta_feedback").select("user_id, day, time_spent, ai_helpful, ai_why, stuck, change, badges_note, updated_at").in("user_id", userIds).order("updated_at", { ascending: false }).limit(60)
-    : { data: [] as any[] };
-  const [{ data: subs }, { data: essays }] = userIds.length
+  const { data: ids } = emails.length ? await admin.from("profiles").select("id").in("email", emails) : { data: [] as { id: string }[] };
+  const userIds = (ids ?? []).map((i) => i.id);
+  const [{ count: fbCount }, { count: ansCount }, { count: essayCount }] = userIds.length
     ? await Promise.all([
-        admin.from("programme_submissions").select("id, user_id, day, lang, answer, ai_feedback, ai_status, created_at").in("user_id", userIds).order("created_at", { ascending: false }).limit(40),
-        admin.from("programme_essay_tests").select("user_id, lang, kind, period, question, essay, score, label, created_at").in("user_id", userIds).order("created_at", { ascending: false }).limit(20),
+        admin.from("programme_beta_feedback").select("id", { count: "exact", head: true }).in("user_id", userIds),
+        admin.from("programme_submissions").select("id", { count: "exact", head: true }).in("user_id", userIds),
+        admin.from("programme_essay_tests").select("id", { count: "exact", head: true }).in("user_id", userIds),
       ])
-    : [{ data: [] as any[] }, { data: [] as any[] }];
+    : [{ count: 0 }, { count: 0 }, { count: 0 }];
   return (
     <div className="max-w-2xl mx-auto px-5 py-10 space-y-6">
       <Link href="/admin" className="text-sm text-clay-600">&larr; Admin</Link>
@@ -106,49 +78,16 @@ export default async function BetaPage() {
         )}
       </div>
 
-      <section className="space-y-3">
-        <h2 className="font-medium">Daily feedback from testers ({(feedback ?? []).length})</h2>
-        {(feedback ?? []).map((f: any, i: number) => (
-          <div key={i} className="card text-sm space-y-1">
-            <p className="text-xs text-ink/60">{who.get(f.user_id)} · day {f.day} · {TIME_ZH[f.time_spent] ?? "—"} · AI: {HELPFUL_ZH[f.ai_helpful] ?? "—"}</p>
-            {f.ai_why && <p><span className="text-ink/50">AI feedback: </span>{f.ai_why}</p>}
-            {f.stuck && <p><span className="text-ink/50">Stuck on: </span>{f.stuck}</p>}
-            {f.change && <p><span className="text-ink/50">Change one thing: </span>{f.change}</p>}
-            {f.badges_note && <p><span className="text-ink/50">Badges / wall / sharing: </span>{f.badges_note}</p>}
-          </div>
-        ))}
-        {!(feedback ?? []).length && <p className="text-sm text-ink/60">No daily feedback yet.</p>}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-medium">Latest answers from testers ({(subs ?? []).length})</h2>
-        {(subs ?? []).map((s: any) => (
-          <div key={s.id} className="card text-sm">
-            <p className="text-xs text-ink/60">{who.get(s.user_id)} · {s.day} · {s.lang} · handed in {when(s.created_at)}</p>
-            <p className="mt-2 whitespace-pre-wrap">{s.answer}</p>
-            <p className="mt-2 rounded-lg bg-ink/5 p-2 text-ink/80"><span className="mr-1 rounded bg-white px-1.5 py-0.5 text-xs">{AI_ZH[s.ai_status ?? "pending"] ?? s.ai_status}</span>{s.ai_feedback || "（还没有反馈）"}</p>
-            <form action={replyAction} className="mt-2 space-y-2">
-              <input type="hidden" name="id" value={s.id} />
-              <textarea name="feedback" rows={2} placeholder="Replace the feedback the student sees with your own (optional)" className="w-full rounded-lg border border-ink/20 bg-white p-2" />
-              <button className="btn-secondary text-xs">Send my feedback</button>
-            </form>
-          </div>
-        ))}
-        {!(subs ?? []).length && <p className="text-sm text-ink/60">Nothing handed in yet.</p>}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-medium">Latest essays and the AI score ({(essays ?? []).length})</h2>
-        {(essays ?? []).map((e: any, i: number) => (
-          <div key={i} className="card text-sm">
-            <p className="text-xs text-ink/60">{who.get(e.user_id)} · {e.lang} · {e.kind} {e.period} · {when(e.created_at)}</p>
-            <p className="mt-1 font-medium">AI score: {e.score != null ? `${Math.round(Number(e.score))}%` : "—"} {e.label ? `· ${e.label}` : ""}</p>
-            <p className="mt-1 text-ink/60">{e.question}</p>
-            <p className="mt-2 whitespace-pre-wrap">{e.essay}</p>
-          </div>
-        ))}
-        {!(essays ?? []).length && <p className="text-sm text-ink/60">No essays yet.</p>}
-      </section>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/admin/programme-beta/feedback" className="card block hover:bg-cream-100">
+          <p className="font-medium">Feedback from testers</p>
+          <p className="text-sm text-ink/60">{fbCount ?? 0} daily feedback forms, one block per tester</p>
+        </Link>
+        <Link href="/admin/programme-beta/answers" className="card block hover:bg-cream-100">
+          <p className="font-medium">Answers and essays</p>
+          <p className="text-sm text-ink/60">{ansCount ?? 0} answers with the AI feedback, {essayCount ?? 0} essays, one block per tester</p>
+        </Link>
+      </div>
     </div>
   );
 }
