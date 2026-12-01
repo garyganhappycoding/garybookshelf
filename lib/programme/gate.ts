@@ -27,7 +27,7 @@ export const programmeOpen = () => process.env.PROGRAMME_OPEN === "true";
  * and moves forward one day for every real day since he added them. So a two-week beta is really weeks 1 and 2, streaks can build up and
  * future days stay locked until their day comes.
  */
-function betaToday(b: { demo_today: string | null; added_at: string }): string {
+export function betaToday(b: { demo_today: string | null; added_at: string }): string {
   const added = new Date(b.added_at).toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
   const days = Math.max(0, Math.round((Date.parse(todayMY()) - Date.parse(added)) / 86400000));
   return key(addDays(parse(b.demo_today ?? "2027-01-04"), days));

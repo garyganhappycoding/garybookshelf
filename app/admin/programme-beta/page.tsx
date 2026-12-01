@@ -78,6 +78,10 @@ export default async function BetaPage() {
         )}
       </div>
 
+      <Link href="/admin/programme-beta/progress" className="card block hover:bg-cream-100">
+        <p className="font-medium">Progress table: who has not done which day</p>
+        <p className="text-sm text-ink/60">One row per tester, one column per day, English and Malay marked separately</p>
+      </Link>
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/admin/programme-beta/feedback" className="card block hover:bg-cream-100">
           <p className="font-medium">Feedback from testers</p>
