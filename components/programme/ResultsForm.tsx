@@ -2,6 +2,7 @@
 import Link from "@/components/Link";
 import { useActionState, useState } from "react";
 import { saveResultsAction, type ResultsState } from "@/app/programme/results/actions";
+import { TOO_BIG, clearFiles, tooBig } from "./upload-guard";
 
 const init: ResultsState = {};
 
@@ -11,6 +12,7 @@ export default function ResultsForm({ kind, examId, title, subjects, parts, exis
 }) {
   const [state, action, pending] = useActionState(saveResultsAction, init);
   const [extra, setExtra] = useState<string[]>([]);
+  const [big, setBig] = useState(false);
   const [name, setName] = useState("");
   // the student says which form they are in this year (2026): Form 3 and below have only the basic subjects, Form 4 and 5 the full list
   const [form2026, setForm2026] = useState(defaultForm);
@@ -27,7 +29,7 @@ export default function ResultsForm({ kind, examId, title, subjects, parts, exis
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-4" onSubmit={(e) => { const over = tooBig(e.currentTarget); setBig(over); if (over) e.preventDefault(); }}>
       <input type="hidden" name="kind" value={kind} /><input type="hidden" name="exam" value={examId} />
       {levels && (
         <div className="card">
@@ -94,14 +96,15 @@ export default function ResultsForm({ kind, examId, title, subjects, parts, exis
           <p className="font-medium mb-1">想让 Gary 分析你的弱点？</p>
           <p>把整份试卷上传到这里（PDF 最好），Gary 有机会帮你看看哪些题目最容易错、该先补哪里。Gary 会用转盘抽一部分同学来分析，不是每一份都能分析，但交上来的都有机会。</p>
           <input type="file" name="papers" accept="application/pdf,image/*" multiple className="mt-2 block w-full text-sm" />
-          <p className="mt-1 text-xs text-ink/60">最多 8 个文件，每个小于 10MB。</p>
+          <p className="mt-1 text-xs text-ink/60">最多 8 个文件，全部加起来要小于 4MB。大的试卷可以分几次交。</p>
         </div>
       </div>
 
+      {big && <p role="alert" className="text-sm text-red-700">{TOO_BIG}</p>}
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <div className="flex flex-wrap gap-2">
         <button disabled={pending} className="btn-primary min-h-12 text-sm disabled:opacity-50">{pending ? "上传中…" : "交上去"}</button>
-        {kind === "baseline" && <button disabled={pending} name="skip" value="1" className="btn-secondary min-h-12 text-sm disabled:opacity-50">我现在没有成绩，先跳过</button>}
+        {kind === "baseline" && <button disabled={pending} name="skip" value="1" onClick={(e) => clearFiles(e.currentTarget.form!)} className="btn-secondary min-h-12 text-sm disabled:opacity-50">我现在没有成绩，先跳过</button>}
       </div>
     </form>
   );

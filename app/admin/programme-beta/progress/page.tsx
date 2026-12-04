@@ -77,6 +77,7 @@ export default async function BetaProgressPage() {
         <span className="rounded-full bg-clay-400/25 px-3 py-1 font-medium">Progress table</span>
         <Link href="/admin/programme-beta/feedback" className="rounded-full border border-ink/15 px-3 py-1">Feedback</Link>
         <Link href="/admin/programme-beta/answers" className="rounded-full border border-ink/15 px-3 py-1">Answers</Link>
+        <Link href="/admin/programme-beta/results" className="rounded-full border border-ink/15 px-3 py-1">Results and starting essays</Link>
       </nav>
       <p className="text-sm text-ink/70">
         Each box has two marks: the first is English (英), the second Malay (马). <span className="rounded bg-sage-400/40 px-1">✓</span> done on time ·{" "}

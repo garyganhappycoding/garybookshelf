@@ -1,6 +1,7 @@
 "use client";
 import Link from "@/components/Link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { TOO_BIG, clearFiles, tooBig } from "./upload-guard";
 import { savePretestAction, type PretestState } from "@/app/programme/pretest/actions";
 
 const init: PretestState = {};
@@ -27,6 +28,7 @@ function Block({ lang, title, hint, done, skipped }: { lang: "BI" | "BM"; title:
 
 export default function PretestForm({ have, skipped }: { have: { BI: boolean; BM: boolean }; skipped: { BI: boolean; BM: boolean } }) {
   const [state, action, pending] = useActionState(savePretestAction, init);
+  const [big, setBig] = useState(false);
   if (state.ok) {
     return (
       <div className="card text-center">
@@ -37,11 +39,17 @@ export default function PretestForm({ have, skipped }: { have: { BI: boolean; BM
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-4" onSubmit={(e) => { const over = tooBig(e.currentTarget); setBig(over); if (over) e.preventDefault(); }}>
       <Block lang="BI" title="英文作文（BI）" hint="打字写一篇英文作文，或把你写过的贴上来。系统会批改，当作你的起点。" done={have.BI} skipped={skipped.BI} />
       <Block lang="BM" title="马来文作文（BM）" hint="打字写一篇马来文作文（karangan），或把你写过的贴上来。系统会批改，当作你的起点。" done={have.BM} skipped={skipped.BM} />
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <button disabled={pending} className="btn-primary min-h-12 text-sm disabled:opacity-50">{pending ? "交上去中…" : "交上去"}</button>
+      {big && <p role="alert" className="text-sm text-red-700">{TOO_BIG}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button disabled={pending} className="btn-primary min-h-12 text-sm disabled:opacity-50">{pending ? "交上去中…" : "交上去"}</button>
+        {!(have.BI && have.BM) && (
+          <button disabled={pending} name="skipAll" value="1" onClick={(e) => clearFiles(e.currentTarget.form!)} className="btn-secondary min-h-12 text-sm disabled:opacity-50">两篇都先跳过，以后再补</button>
+        )}
+      </div>
     </form>
   );
 }

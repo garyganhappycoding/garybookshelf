@@ -3,7 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { scoreEssay } from "./essayscore";
 
-const MAX_FILE = 10 * 1024 * 1024;
+const MAX_FILE = 4 * 1024 * 1024; // Vercel refuses a request over about 4.5MB, whatever Next allows
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 export type PretestLang = "BI" | "BM";
 
@@ -38,6 +38,8 @@ export async function scorePending(userId: string) {
 
 export async function savePretest(userId: string, form: FormData): Promise<{ error?: string }> {
   const admin = createAdminClient();
+  // "Skip both for now" button: every starting essay not in yet is skipped, whatever else was typed or ticked
+  const skipAll = form.get("skipAll") === "1";
   for (const lang of ["BI", "BM"] as const) {
     const body = String(form.get(`text-${lang}`) ?? "").trim().slice(0, 12000);
     const f = form.get(`file-${lang}`);
@@ -45,17 +47,13 @@ export async function savePretest(userId: string, form: FormData): Promise<{ err
     const { data: old } = await admin.from("programme_pretest").select("body, file_path").eq("user_id", userId).eq("lang", lang).maybeSingle();
     // typing is required (the AI marks typed text only); a file is an optional extra for Gary
     const have = body || old?.body || "";
-    // "I do not have one yet": skipped for now, the student can add it later
-    if (words(have) < 30 && form.get(`skip-${lang}`) === "on" && !file) {
-      const { error } = await admin.from("programme_pretest").upsert({ user_id: userId, lang, body: old?.body ?? "", file_path: old?.file_path ?? null, skipped: true }, { onConflict: "user_id,lang" });
-      if (error) return { error: "保存失败，请再试一次。" };
-      continue;
-    }
-    if (words(have) < 30) return { error: lang === "BI" ? "请把英文作文打字写下来或贴上来，至少 30 个字；如果现在没有，请勾「以后再补」。" : "请把马来文作文打字写下来或贴上来，至少 30 个字；如果现在没有，请勾「以后再补」。" };
+    const enough = words(have) >= 30;
+    const skip = !enough && (skipAll || form.get(`skip-${lang}`) === "on");
+    if (!enough && !skip) return { error: lang === "BI" ? "请把英文作文打字写下来或贴上来，至少 30 个字；现在没有的话，按下面的「两篇都先跳过」。" : "请把马来文作文打字写下来或贴上来，至少 30 个字；现在没有的话，按下面的「两篇都先跳过」。" };
     let path = old?.file_path ?? null;
     if (file) {
       if (!(file.type.startsWith("image/") || file.type === "application/pdf")) return { error: "作文文件请上传 PDF（最好）或图片。" };
-      if (file.size > MAX_FILE) return { error: "文件太大，请小于 10MB。" };
+      if (file.size > MAX_FILE) return { error: "文件太大，请小于 4MB。" };
       const ext = file.type === "application/pdf" ? "pdf" : (file.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 5);
       const p = `programme-pretest/${userId}/${lang}-${Date.now()}.${ext}`;
       const { error } = await admin.storage.from("receipts").upload(p, file, { contentType: file.type });
@@ -63,7 +61,8 @@ export async function savePretest(userId: string, form: FormData): Promise<{ err
       if (path) await admin.storage.from("receipts").remove([path]);
       path = p;
     }
-    const { error } = await admin.from("programme_pretest").upsert({ user_id: userId, lang, body: body || old?.body || "", file_path: path, skipped: false }, { onConflict: "user_id,lang" });
+    // a skipped essay keeps whatever was typed as a draft; it counts as done once it reaches 30 words
+    const { error } = await admin.from("programme_pretest").upsert({ user_id: userId, lang, body: body || old?.body || "", file_path: path, skipped: skip }, { onConflict: "user_id,lang" });
     if (error) return { error: "保存失败，请再试一次。" };
   }
   return {};

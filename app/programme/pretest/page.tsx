@@ -14,7 +14,7 @@ export default async function PretestPage() {
   return (
     <Shell admin={a.isAdmin}>
       <h1 className="mb-1 text-2xl font-medium">起点作文</h1>
-      <p className="mb-4 text-sm text-ink/60">开始之前，请交一篇英文作文和一篇马来文作文，让我们知道你现在的水平。以后每周、每个月的作文测验，都会和这一篇比较。现在还没有作文的话，可以勾「以后再补」先跳过，有了再回来交。</p>
+      <p className="mb-4 text-sm text-ink/60">开始之前，请交一篇英文作文和一篇马来文作文，让我们知道你现在的水平。以后每周、每个月的作文测验，都会和这一篇比较。现在还没有作文的话，按下面的「两篇都先跳过」就可以开始（只缺一篇的话，勾那一篇的「以后再补」），有了再回来交。</p>
       <PretestForm have={{ BI: done("BI"), BM: done("BM") }} skipped={{ BI: skipped("BI"), BM: skipped("BM") }} />
     </Shell>
   );
