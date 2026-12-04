@@ -23,6 +23,7 @@ export default async function BetaFeedbackPage({ searchParams }: { searchParams:
         <Link href="/admin/programme-beta/progress" className="rounded-full border border-ink/15 px-3 py-1">Progress table</Link>
         <span className="rounded-full bg-clay-400/25 px-3 py-1 font-medium">Feedback</span>
         <Link href={`/admin/programme-beta/answers${only ? `?who=${encodeURIComponent(only)}` : ""}`} className="rounded-full border border-ink/15 px-3 py-1">Answers</Link>
+        <Link href="/admin/programme-beta/results" className="rounded-full border border-ink/15 px-3 py-1">Results and starting essays</Link>
       </nav>
       <div className="flex flex-wrap gap-2 text-xs">
         <Link href="/admin/programme-beta/feedback" className={`rounded-full border px-3 py-1 ${!only ? "border-ink bg-ink text-white" : "border-ink/20"}`}>Everyone</Link>
