@@ -34,11 +34,14 @@ These are expert guidelines and one older study (2016), not tests with Gary's st
 | Footer | 9 links in one line | Three groups: Study, Buy, Gary |
 | Exam banner | "SPM written papers is on now" | "are on now" |
 
+## Admin home (4 Dec 2026, deployed on Gary's go-ahead)
+Gary: "change my admin page better so that i won't feel so messy". 19 equal cards became: "Waiting for you" (only things with a count, now including 陪你读书 groups and inbox), then short lists (Shop, Messages, AI marking, 陪你读书), test buttons folded under "System checks", the unbuilt "Ask Gary" card removed. The question count now leaves out cleared questions, like the inbox does.
+
 ## Not done / to check
 - Logged-in screens (Speaking recording, My orders, sign out, checkout) were type-checked and built but **not clicked through**, because that needs an account. Please try them while logged in.
 - The 8 screenshots in How to buy still show the old menu.
 - The homepage no longer shows the "2 / 100" result card (the number was typed by hand and out of date); there is a "Tell me your result" line instead.
-- Not redesigned: essay marking screens, admin. 陪你读书 was redesigned afterwards (section below).
+- Not redesigned: essay marking screens, the pages inside admin (the admin home was, section above). 陪你读书 was redesigned afterwards (section below).
 - Some pages elsewhere may still say "free resources".
 
 ## 陪你读书 (4 Dec 2026)
