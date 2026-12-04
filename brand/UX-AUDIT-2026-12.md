@@ -37,6 +37,9 @@ These are expert guidelines and one older study (2016), not tests with Gary's st
 ## Admin home (4 Dec 2026, deployed on Gary's go-ahead)
 Gary: "change my admin page better so that i won't feel so messy". 19 equal cards became: "Waiting for you" (only things with a count, now including 陪你读书 groups and inbox), then short lists (Shop, Messages, AI marking, 陪你读书), test buttons folded under "System checks", the unbuilt "Ask Gary" card removed. The question count now leaves out cleared questions, like the inbox does.
 
+## 陪你读书 content review page (5 Dec 2026, deployed on Gary's go-ahead)
+It still showed the old hand-written week 1 prototype. It now shows what students really get: Form 4 or 5, English or Malay, all 44 weeks, days 1 to 7. The task card is the student's own component (with before / after hand-in), so it looks the same; nothing is sent from the preview. Right / wrong marks are in one list below the card, with a list of everything marked wrong. Form 5 marks are saved separately (item prefix "f5:").
+
 ## Not done / to check
 - Logged-in screens (Speaking recording, My orders, sign out, checkout) were type-checked and built but **not clicked through**, because that needs an account. Please try them while logged in.
 - The 8 screenshots in How to buy still show the old menu.
