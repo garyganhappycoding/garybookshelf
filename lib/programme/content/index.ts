@@ -75,6 +75,13 @@ function normaliseThursday(w: Week): Week {
   };
 }
 
+/** Day 5 shows the same question and analysis as days 3, 4 and 7, so every writing day looks the same (Gary, 4 Dec 2026). */
+function normaliseFriday(w: Week): Week {
+  const q = w.days.find((x) => x.key === "wed")?.blocks.find((b) => b.id === "question");
+  if (!q) return w;
+  return { ...w, days: w.days.map((d) => d.key !== "fri" || d.blocks[0]?.id !== "steps" || d.blocks.length < 2 || d.blocks.some((b) => b.id === "question") ? d : { ...d, blocks: [d.blocks[0], q, ...d.blocks.slice(1)] }) };
+}
+
 /** Sunday is the weekly essay test (Gary, 25 Nov 2026): the full essay on the week's question, marked by the essay marker, to measure progress. */
 function normaliseSunday(w: Week): Week {
   return {
@@ -90,16 +97,16 @@ function normaliseSunday(w: Week): Week {
       ] };
       const q = w.days.find((x) => x.key === "wed")?.blocks.find((b) => b.id === "question");
       const rest = d.blocks.slice(1);
-      return { ...d, label: { zh: "本周测验", en: "Weekly test" }, minutes: 25, blocks: [test, ...(q && !rest.some((b) => b.id === "question") ? [q] : []), ...rest] };
+      return { ...d, label: { zh: "第 7 天 · 本周测验", en: "Day 7 · Weekly test" }, minutes: 25, blocks: [test, ...(q && !rest.some((b) => b.id === "question") ? [q] : []), ...rest] };
     }),
   };
 }
 
 export function getWeek(form: FormKey, lang: "BI" | "BM", n: number): Week | null {
   const o = OVERRIDE[`${form}-${lang}-${n}`];
-  if (o) return withResponses(addQuestionImage(normaliseSunday(addGuidance(normaliseThursday(o))), form));
+  if (o) return withResponses(addQuestionImage(normaliseSunday(addGuidance(normaliseFriday(normaliseThursday(o)))), form));
   const d = DATA[form][lang].find((x) => x.n === n);
-  return d ? withResponses(addQuestionImage(normaliseSunday(addGuidance(makeWeek(d))), form)) : null;
+  return d ? withResponses(addQuestionImage(normaliseSunday(addGuidance(normaliseFriday(makeWeek(d)))), form)) : null;
 }
 
 export const weeksAvailable = (form: FormKey, lang: "BI" | "BM") => [...new Set([...(form === "f4" && lang === "BI" ? [1] : []), ...DATA[form][lang].map((x) => x.n)])].sort((a, b) => a - b);

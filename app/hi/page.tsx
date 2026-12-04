@@ -41,10 +41,6 @@ export default async function HiPage() {
           </Link>
         ))}
       </div>
-      <p className="text-center text-sm text-ink/50 mt-6">
-        <Link href="/shop" className="underline">Shop</Link> · <Link prefetch={false} href="/speaking" className="underline">Speaking practice</Link> ·{" "}
-        <Link href="/" className="underline">Home</Link>
-      </p>
     </div>
   );
 }

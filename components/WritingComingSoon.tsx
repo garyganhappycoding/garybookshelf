@@ -13,7 +13,7 @@ export default function WritingComingSoon() {
           Try Speaking practice
         </Link>
         <Link href="/free-resources" className="btn-secondary">
-          Free resources
+          Free notes
         </Link>
       </div>
     </div>

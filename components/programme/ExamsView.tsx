@@ -1,5 +1,4 @@
 "use client";
-import Link from "@/components/Link";
 import { useState, useTransition } from "react";
 import { defaultExams, type Exam } from "@/lib/programme/calendar";
 import { saveExamsAction } from "@/app/programme/settings/actions";
@@ -12,8 +11,7 @@ export default function ExamsView({ initial, form }: { initial: Exam[]; form: nu
   const save = () => start(async () => { const r = await saveExamsAction(exams); setMsg(r.error ?? "已保存。"); });
   return (
     <div>
-      <Link href="/programme/settings" className="text-sm text-ink/60 underline">← 设置</Link>
-      <h1 className="text-2xl font-medium mt-2 mb-1">我的考试日期</h1>
+      <h1 className="text-2xl font-medium mb-1">我的考试日期</h1>
       <p className="text-sm text-ink/60 mb-4">这些是估计日期。请改成学校公布的真正日期；还没公布的可以留空。</p>
       <div className="space-y-3">
         {exams.map((e) => (

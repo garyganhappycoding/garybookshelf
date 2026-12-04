@@ -4,6 +4,14 @@ import { useState, useTransition } from "react";
 import { STATES } from "@/lib/programme/calendar";
 import { saveInstructionLangAction, saveNicknameAction, saveSettingsAction } from "@/app/programme/settings/actions";
 
+// name and icon only: progress, results, starting essays, exam dates
+const TILES = [
+  ["/programme/progress", "我的进步", "M4 18l5-6 4 3 7-9M15 6h5v5"],
+  ["/programme/results", "我的成绩", "M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"],
+  ["/programme/pretest", "起点作文", "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"],
+  ["/programme/settings/exams", "考试日期", "M4 6h16v14H4zM4 10h16M9 3v5M15 3v5M9 15l2 2 4-4"],
+] as const;
+
 export default function SettingsView({ state, form, instructionLang, nickname }: { state: string; form: number; instructionLang: "en" | "zh"; nickname: string }) {
   const [nick, setNick] = useState(nickname);
   const [nickMsg, setNickMsg] = useState("");
@@ -16,7 +24,18 @@ export default function SettingsView({ state, form, instructionLang, nickname }:
   const save = () => start(async () => { const r = await saveSettingsAction(st, fm); setMsg(r.error ?? "已保存。"); });
   return (
     <div>
-      <h1 className="text-2xl font-medium mb-4">设置</h1>
+      <h1 className="text-2xl font-medium mb-4">我的</h1>
+      <nav aria-label="我的" className="mb-6 grid grid-cols-4 gap-2">
+        {TILES.map(([href, title, d]) => (
+          <Link key={href} href={href} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-ink/10 bg-white px-1 py-3 text-center hover:bg-ink/5">
+            <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-full bg-clay-400/20 text-clay-700">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+            </span>
+            <span className="text-xs font-medium leading-tight sm:text-sm">{title}</span>
+          </Link>
+        ))}
+      </nav>
+      <h2 className="mb-3 text-sm font-semibold text-ink/70">设置</h2>
       <div className="card mb-4 space-y-3">
         <p className="font-medium">说明的语言 · Instructions in</p>
         <div className="flex gap-2">
@@ -47,18 +66,6 @@ export default function SettingsView({ state, form, instructionLang, nickname }:
         <button type="button" onClick={save} disabled={pending} className="btn-primary text-sm disabled:opacity-50">保存</button>
         {msg && <p className="text-sm text-ink/70">{msg}</p>}
       </div>
-      <Link href="/programme/progress" className="card mb-4 block hover:shadow-md transition">
-        <p className="font-medium">我的进步</p>
-        <p className="text-sm text-ink/60">作文分数的变化，和考试成绩的比较。</p>
-      </Link>
-      <Link href="/programme/results" className="card mb-4 block hover:shadow-md transition">
-        <p className="font-medium">我的成绩</p>
-        <p className="text-sm text-ink/60">开始之前和每次考完试的成绩，看自己有没有进步。</p>
-      </Link>
-      <Link href="/programme/settings/exams" className="card block hover:shadow-md transition">
-        <p className="font-medium">我的考试日期</p>
-        <p className="text-sm text-ink/60">改成你学校真正的考试日期，日历上会出现颜色。</p>
-      </Link>
     </div>
   );
 }

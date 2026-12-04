@@ -18,7 +18,8 @@ export default function ExamCountdown() {
 
   if (!next) return null;
   const { event, daysLeft, ongoing } = next;
-  const when = ongoing ? "is on now" : daysLeft === 1 ? "is tomorrow" : `is in ${daysLeft} days`;
+  const verb = event.label.endsWith("s") ? "are" : "is"; // "papers are", "test is"
+  const when = ongoing ? `${verb} on now` : daysLeft === 1 ? `${verb} tomorrow` : `${verb} in ${daysLeft} days`;
 
   return (
     <div className="bg-clay-400/20 text-clay-700 px-4 py-2.5">

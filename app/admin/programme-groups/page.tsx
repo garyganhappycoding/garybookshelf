@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { confirmGroup, rejectMember } from "@/lib/programme/groups";
+import { cancelGroup, confirmGroup, rejectMember, removeMember } from "@/lib/programme/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,18 @@ async function rejectAction(form: FormData) {
   "use server";
   await assertAdmin();
   await rejectMember(String(form.get("member_id")));
+  revalidatePath("/admin/programme-groups");
+}
+async function removeAction(form: FormData) {
+  "use server";
+  await assertAdmin();
+  await removeMember(String(form.get("member_id")));
+  revalidatePath("/admin/programme-groups");
+}
+async function cancelAction(form: FormData) {
+  "use server";
+  await assertAdmin();
+  if (form.get("sure") === "yes") await cancelGroup(String(form.get("group_id")));
   revalidatePath("/admin/programme-groups");
 }
 const MEMBER: Record<string, string> = { awaiting_receipt: "还没交收据", receipt_uploaded: "收据已交", confirmed: "已确认", rejected: "收据被退回" };
@@ -70,11 +82,21 @@ export default async function ProgrammeGroupsPage() {
                     {g.status !== "active" && m.receipt_path && (
                       <form action={rejectAction}><input type="hidden" name="member_id" value={m.id} /><button className="btn-secondary text-xs">这张收据不对</button></form>
                     )}
+                    {(g.status === "waiting" || g.status === "ready") && m.role !== "leader" && (
+                      <details className="text-xs"><summary className="cursor-pointer py-2 text-ink/60">移出这个组</summary>
+                        <form action={removeAction} className="mt-1"><input type="hidden" name="member_id" value={m.id} /><button className="btn-secondary text-xs">确定移出（TA 的收据图也会删掉）</button></form>
+                      </details>
+                    )}
                   </div>
                 </li>
               ))}
               {ms.length < g.size && <li className="text-sm text-ink/50 border-t border-ink/10 pt-3">还差 {g.size - ms.length} 位朋友加入</li>}
             </ul>
+            {(g.status === "waiting" || g.status === "ready") && (
+              <details className="mt-3 text-xs"><summary className="cursor-pointer py-2 text-ink/60">取消整个组</summary>
+                <form action={cancelAction} className="mt-1"><input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="sure" value="yes" /><button className="btn-secondary text-xs">确定取消这一组（已付的钱要你自己处理）</button></form>
+              </details>
+            )}
             {g.status === "ready" && (
               <form action={confirmAction} className="mt-4"><input type="hidden" name="group_id" value={g.id} /><button className="btn-primary text-sm">✅ 确认全部，开通这一组</button></form>
             )}

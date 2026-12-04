@@ -8,6 +8,7 @@ const ownedFiles = (order: any) =>
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Link from "@/components/Link";
+import { logout } from "@/actions/auth";
 import { redirect } from "next/navigation";
 import DownloadButton from "@/components/DownloadButton";
 import InAppBrowserNotice from "@/components/InAppBrowserNotice";
@@ -188,6 +189,10 @@ export default async function DashboardPage() {
           Got your notes or attempts? <Link prefetch={false}  href="/feedback" className="text-clay-600 underline">Tell Gary how it went</Link>. He reads every message.
         </p>
       )}
+      <form action={logout} className="mt-10 border-t border-ink/10 pt-5">
+        <p className="text-xs text-ink/50 mb-2">Signed in as {user.email}</p>
+        <button type="submit" className="btn-secondary !py-1.5">Sign out</button>
+      </form>
     </div>
   );
 }

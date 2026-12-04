@@ -59,7 +59,7 @@ export default async function SpeakingPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-5 py-14">
+    <div className="max-w-3xl mx-auto px-5 py-8 sm:py-12">
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-hand text-4xl text-clay-700 mb-1">Speaking practice</h1>
         <div className="flex gap-2 shrink-0">
@@ -78,8 +78,8 @@ export default async function SpeakingPage() {
           <p className="font-medium mb-1">Members only</p>
           <p className="text-sm text-ink/70 mb-4">Log in or create a free account to practise speaking (2 attempts every day).</p>
           <div className="flex justify-center gap-3">
-            <Link prefetch={false}  href="/login" className="btn-primary">Log in</Link>
-            <Link prefetch={false}  href="/signup" className="btn-secondary">Sign up</Link>
+            <Link prefetch={false}  href="/login?next=%2Fspeaking" className="btn-primary">Log in</Link>
+            <Link prefetch={false}  href="/signup?next=%2Fspeaking" className="btn-secondary">Sign up</Link>
           </div>
         </div>
       )}

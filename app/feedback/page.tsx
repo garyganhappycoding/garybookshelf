@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import Link from "@/components/Link";
 import ResultForm from "@/components/ResultForm";
 import LoginWall from "@/components/LoginWall";
@@ -9,6 +10,7 @@ export default async function FeedbackPage() {
   const user = await getCurrentUser();
   return (
     <div className="max-w-xl mx-auto px-5 py-12">
+      <BackLink href="/hi" label="Say hi" />
       <h1 className="font-hand text-4xl text-clay-700 mb-1">Tell me your result</h1>
       <p className="text-ink/70 mb-3">
         This year Gary's Bookshelf has one goal: help <b>100 people learn how to learn</b>. You count toward it if one of these is true:

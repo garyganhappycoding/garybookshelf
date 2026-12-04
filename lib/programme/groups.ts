@@ -6,6 +6,7 @@ import { adminChatId, deleteTelegramMessage, editTelegramText, sendReceiptAlbum,
 import { sendEmail } from "@/lib/community";
 import { siteUrl } from "@/lib/site";
 import { GROUP_PRICE } from "./calendar";
+import { MAX_UPLOAD } from "@/components/programme/upload-guard";
 
 export type Group = {
   id: string; group_no: number; leader_id: string; size: 1 | 2 | 3; price_each: number;
@@ -17,13 +18,35 @@ export type Member = {
   link_used_at: string | null; first_ip: string | null; paused: boolean;
 };
 
-const MAX_RECEIPT = 5 * 1024 * 1024;
+/** The group (not cancelled) this person already belongs to, as leader or friend. One person, one place. */
+async function currentGroupId(userId: string, email: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const [a, b] = await Promise.all([
+    admin.from("programme_members").select("group_id, programme_groups(status)").eq("user_id", userId),
+    admin.from("programme_members").select("group_id, programme_groups(status)").eq("email", email.toLowerCase()),
+  ]);
+  const row = [...(a.data ?? []), ...(b.data ?? [])].find((m: any) => m.programme_groups?.status !== "cancelled");
+  return row?.group_id ?? null;
+}
+
+/** What a friend needs to see before paying: does the number exist, what each person pays, is there a place left. */
+export async function lookUpGroup(userId: string, email: string, groupNo: number): Promise<{ error?: string; groupNo?: number; size?: number; price?: number }> {
+  if (!Number.isInteger(groupNo) || groupNo < 1) return { error: "请填组长给你的号码。" };
+  const admin = createAdminClient();
+  const { data: g } = await admin.from("programme_groups").select("id, group_no, size, price_each, status").eq("group_no", groupNo).maybeSingle();
+  if (!g || g.status === "cancelled") return { error: "找不到这个朋友组号码，请向组长确认。" };
+  if (g.status === "active") return { error: "这个朋友组已经开通了。" };
+  const mine = await currentGroupId(userId, email);
+  if (mine && mine !== g.id) return { error: "你已经在另一个朋友组里了。要换组，请找 Gary。" };
+  const { count } = await admin.from("programme_members").select("id", { count: "exact", head: true }).eq("group_id", g.id);
+  if (!mine && (count ?? 0) >= g.size) return { error: "这个朋友组的名额已经满了。" };
+  return { groupNo: g.group_no, size: g.size, price: g.price_each };
+}
 
 export async function createGroup(userId: string, email: string, size: number): Promise<{ error?: string; group?: Group }> {
   if (![1, 2, 3].includes(size)) return { error: "最多 3 个人。" };
   const admin = createAdminClient();
-  const { data: existing } = await admin.from("programme_groups").select("id").eq("leader_id", userId).in("status", ["waiting", "ready", "active"]).limit(1);
-  if (existing?.length) return { error: "你已经有一个朋友组了。" };
+  if (await currentGroupId(userId, email)) return { error: "你已经在一个朋友组里了。" };
   const { data: g, error } = await admin.from("programme_groups")
     .insert({ leader_id: userId, size, price_each: GROUP_PRICE[size as 1 | 2 | 3] }).select("*").single();
   if (error || !g) return { error: "建立朋友组失败，请再试一次。" };
@@ -36,7 +59,7 @@ export async function createGroup(userId: string, email: string, size: number): 
 export async function submitReceipt(userId: string, email: string, groupNo: number, file: File | null): Promise<{ error?: string }> {
   if (!file || file.size === 0) return { error: "请选一张收据图片。" };
   if (!file.type.startsWith("image/")) return { error: "收据要是图片（截图或照片）。" };
-  if (file.size > MAX_RECEIPT) return { error: "图片太大，请小于 5MB。" };
+  if (file.size > MAX_UPLOAD) return { error: "图片太大，请小于 4MB。" };
   const admin = createAdminClient();
   const mail = email.toLowerCase();
 
@@ -47,10 +70,17 @@ export async function submitReceipt(userId: string, email: string, groupNo: numb
   const { data: members } = await admin.from("programme_members").select("*").eq("group_id", g.id);
   let me = (members ?? []).find((m) => m.email === mail);
   if (!me) {
+    if (await currentGroupId(userId, mail)) return { error: "你已经在另一个朋友组里了。要换组，请找 Gary。" };
     if ((members ?? []).length >= g.size) return { error: "这个朋友组的名额已经满了。" };
     const { data: created, error } = await admin.from("programme_members")
       .insert({ group_id: g.id, user_id: userId, email: mail, role: "friend" }).select("*").single();
     if (error || !created) return { error: "加入失败，请再试一次。" };
+    // two friends can press send at the same moment: whoever is beyond the group's size gives the place back
+    const { data: order } = await admin.from("programme_members").select("id").eq("group_id", g.id).order("created_at").order("id");
+    if ((order ?? []).findIndex((m) => m.id === created.id) >= g.size) {
+      await admin.from("programme_members").delete().eq("id", created.id);
+      return { error: "这个朋友组的名额已经满了。" };
+    }
     me = created;
   }
   if (me.status === "confirmed") return { error: "你的付款已经确认了。" };
@@ -73,7 +103,9 @@ export async function maybeAlertGroupComplete(groupId: string) {
   const { data: members } = await admin.from("programme_members").select("*").eq("group_id", groupId);
   const ms = members ?? [];
   if (ms.length < g.size || !ms.every((m) => m.status === "receipt_uploaded" || m.status === "confirmed")) return;
-  await admin.from("programme_groups").update({ status: "ready", alert_sent_at: new Date().toISOString() }).eq("id", groupId);
+  // only the request that flips waiting -> ready sends the alert, so two uploads at once do not send it twice
+  const { data: claimed } = await admin.from("programme_groups").update({ status: "ready", alert_sent_at: new Date().toISOString() }).eq("id", groupId).eq("status", "waiting").select("id");
+  if (!claimed?.length) return;
   // the receipts themselves go straight into Telegram so Gary does not have to open the website
   const photos: { blob: Blob; filename: string; caption: string }[] = [];
   for (const m of ms) {
@@ -98,14 +130,38 @@ export async function confirmGroup(groupId: string): Promise<{ error?: string; g
   const { data: g } = await admin.from("programme_groups").select("*").eq("id", groupId).single();
   if (!g) return { error: "找不到这个朋友组。" };
   if (g.status === "active") return { groupNo: g.group_no };
+  if (g.status === "cancelled") return { error: "这个朋友组已经取消了。" };
   const { data: members } = await admin.from("programme_members").select("*").eq("group_id", groupId);
   const ms = members ?? [];
   if (ms.length < g.size || !ms.every((m) => m.receipt_path)) return { error: "还有人没交收据，不能确认。" };
-  await admin.from("programme_members").update({ status: "confirmed" }).eq("group_id", groupId);
+  // claim the activation first: a double tap (or Telegram sending the tap again) must not email everyone twice
+  const { data: claimed } = await admin.from("programme_groups").update({ status: "active", activated_at: new Date().toISOString() }).eq("id", groupId).in("status", ["waiting", "ready"]).select("id");
+  if (!claimed?.length) return { groupNo: g.group_no };
+  const { error: mErr } = await admin.from("programme_members").update({ status: "confirmed" }).eq("group_id", groupId);
+  if (mErr) {
+    await admin.from("programme_groups").update({ status: "ready", activated_at: null }).eq("id", groupId);
+    return { error: "确认失败，请再试一次。" };
+  }
   await clearTelegramReceipts(g.telegram_msgs, `✅ 朋友组 ${g.group_no} 已确认，全组开通。`);
   await emailActivated(ms.map((m) => m.email));
-  await admin.from("programme_groups").update({ status: "active", activated_at: new Date().toISOString() }).eq("id", groupId);
   return { groupNo: g.group_no };
+}
+
+/** The student whose receipt was rejected is told, with the way back to upload a new one. Same open-switch rule as the activation email, so nobody gets a link to a page that does not exist yet. */
+async function emailRejected(to: string, groupId: string) {
+  if (process.env.PROGRAMME_OPEN !== "true") return;
+  const { data: g } = await createAdminClient().from("programme_groups").select("group_no, price_each").eq("id", groupId).single();
+  if (!g) return;
+  const button = "display:inline-block;background:#B85C38;color:white;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:500;margin:16px 0;";
+  await sendEmail(
+    to,
+    "请重新上传收据 · Please resubmit your receipt",
+    `<h2 style="color:#3B2F26;margin:0 0 12px;">你的收据没通过</h2>
+     <p style="color:#3B2F26;line-height:1.6;">我们无法确认你的付款收据（朋友组 ${g.group_no}，RM${g.price_each}）。请检查金额，用这个邮箱登录，重新上传一张清楚的截图。</p>
+     <p style="color:#3B2F26;line-height:1.6;">We couldn't verify your payment receipt (group ${g.group_no}, RM${g.price_each}). Please check the amount, sign in with this email and resubmit a clear screenshot.</p>
+     <a href="${siteUrl()}/programme/join" style="${button}">重新上传 · Upload again</a>
+     <p style="color:#8a8a8a;font-size:12px;margin-top:24px;">— Gary</p>`,
+  );
 }
 
 /** Everyone in the group is told by email that their account is active. Only sent once the programme is open to students. */
@@ -138,22 +194,51 @@ async function clearTelegramReceipts(msgs: { album?: number[]; button?: number |
 /** Reject one member's receipt: the group goes back to waiting and the alert will fire again once it is re-uploaded. */
 export async function rejectMember(memberId: string): Promise<{ error?: string }> {
   const admin = createAdminClient();
-  const { data: m } = await admin.from("programme_members").select("group_id, receipt_path").eq("id", memberId).single();
+  const { data: m } = await admin.from("programme_members").select("group_id, receipt_path, email").eq("id", memberId).single();
   if (m) {
     const { data: gg } = await admin.from("programme_groups").select("telegram_msgs, group_no, status").eq("id", m.group_id).single();
     if (gg && gg.status !== "active") await clearTelegramReceipts(gg.telegram_msgs, `↩️ 朋友组 ${gg.group_no} 有收据被退回，等重新上传。`);
   }
   if (!m) return { error: "找不到这位成员。" };
+  const { data: gs } = await admin.from("programme_groups").select("status").eq("id", m.group_id).single();
+  if (gs?.status === "active") return { error: "已经开通的组不能退收据。" };
   if (m.receipt_path) await admin.storage.from("receipts").remove([m.receipt_path]);
-  await admin.from("programme_members").update({ status: "rejected", receipt_path: null }).eq("id", memberId);
+  // email only when this request is the one that took the receipt away, so a double click sends one email
+  const { data: changed } = await admin.from("programme_members").update({ status: "rejected", receipt_path: null }).eq("id", memberId).not("receipt_path", "is", null).select("id");
   await admin.from("programme_groups").update({ status: "waiting" }).eq("id", m.group_id).neq("status", "active");
+  if (changed?.length) await emailRejected(m.email, m.group_id);
+  return {};
+}
+
+/** Gary takes a friend out of a group that is not open yet (typed the wrong number, a stranger, or changed their mind): the place is free again. */
+export async function removeMember(memberId: string): Promise<{ error?: string }> {
+  const admin = createAdminClient();
+  const { data: m } = await admin.from("programme_members").select("group_id, role, receipt_path").eq("id", memberId).single();
+  if (!m) return { error: "找不到这位成员。" };
+  if (m.role === "leader") return { error: "组长要用「取消整个组」。" };
+  const { data: g } = await admin.from("programme_groups").select("telegram_msgs, group_no, status").eq("id", m.group_id).single();
+  if (!g || g.status === "active") return { error: "已经开通的组不能移出成员。" };
+  await clearTelegramReceipts(g.telegram_msgs, `↩️ 朋友组 ${g.group_no} 移出了一位成员。`);
+  if (m.receipt_path) await admin.storage.from("receipts").remove([m.receipt_path]);
+  await admin.from("programme_members").delete().eq("id", memberId);
+  await admin.from("programme_groups").update({ status: "waiting" }).eq("id", m.group_id).neq("status", "active");
+  return {};
+}
+
+/** Gary cancels a group that is not open yet (for example to start again with a different size). Receipts are kept, so he can still check what was paid. */
+export async function cancelGroup(groupId: string): Promise<{ error?: string }> {
+  const admin = createAdminClient();
+  const { data: g } = await admin.from("programme_groups").select("telegram_msgs, group_no, status").eq("id", groupId).single();
+  if (!g || g.status === "active") return { error: "已经开通的组不能取消。" };
+  await clearTelegramReceipts(g.telegram_msgs, `🚫 朋友组 ${g.group_no} 已取消。`);
+  await admin.from("programme_groups").update({ status: "cancelled" }).eq("id", groupId).neq("status", "active");
   return {};
 }
 
 export async function myGroup(userId: string) {
   const admin = createAdminClient();
-  const { data: mine } = await admin.from("programme_members").select("group_id").eq("user_id", userId).limit(1);
-  const gid = mine?.[0]?.group_id;
+  const { data: mine } = await admin.from("programme_members").select("group_id, programme_groups(status)").eq("user_id", userId);
+  const gid = (mine ?? []).find((m: any) => m.programme_groups?.status !== "cancelled")?.group_id;
   if (!gid) return null;
   const { data: g } = await admin.from("programme_groups").select("*").eq("id", gid).single();
   const { data: members } = await admin.from("programme_members").select("*").eq("group_id", gid).order("created_at");

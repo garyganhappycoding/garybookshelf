@@ -42,7 +42,7 @@ export default async function ProgressPage() {
   const base = sets.find((s) => s.kind === "baseline"), last = sets.length > 1 ? sets[sets.length - 1] : null;
 
   return (
-    <Shell admin={a.isAdmin}>
+    <Shell active="settings" admin={a.isAdmin} back={{ href: "/programme/settings", label: "我的" }}>
       <h1 className="mb-1 text-2xl font-medium">我的进步</h1>
       <p className="mb-4 text-sm text-ink/60">作文分数是估计的，用来看趋势，不是正式分数。每周日的测验会加一个点。</p>
       <div className="grid gap-4 md:grid-cols-2">

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/Link";
+import { useFocusMode } from "@/components/useFocusMode";
 import { recordReaction } from "@/actions/community";
 import { cards, themes, getCard, getTheme, type Card, type Theme } from "@/lib/speaking/cards";
 import { BAND_MAX, criterionLabel, criterionOrder, type AnalysisResponse } from "@/lib/speaking/analyze";
@@ -61,8 +62,28 @@ export default function SpeakingPractice({
   // While the page stays open it retries for the student, slowly, so nobody needs to keep pressing the button.
   const [autoOn, setAutoOn] = useState(false);
   const autoDone = useRef(0);
-  const [ack, setAck] = useState(false);
+  // The notice is shown the first time on this device only; "How marking works" opens it again. null = not read yet.
+  const [ack, setAck] = useState<boolean | null>(null);
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem("speaking-notice") === "1";
+    } catch {
+      /* storage blocked: show the notice */
+    }
+    setAck(seen);
+  }, []);
+  function acceptNotice() {
+    try {
+      localStorage.setItem("speaking-notice", "1");
+    } catch {
+      /* ignore */
+    }
+    setAck(true);
+  }
   const [stage, setStage] = useState<Stage>("themes");
+  // no bottom bar while preparing, recording or marking: a stray tap would lose the recording
+  useFocusMode(stage === "prep" || stage === "recording" || stage === "analyzing");
   const [theme, setTheme] = useState<Theme | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   // Part 2 = cue card, 1 minute. Part 3 = discussion question, 2 minutes.
@@ -303,6 +324,7 @@ export default function SpeakingPractice({
   }
 
   // ---------- screens ----------
+  if (ack === null) return <div className="card min-h-40" aria-hidden />;
   if (!ack) {
     return (
       <div className="card max-w-xl mx-auto text-center">
@@ -322,7 +344,7 @@ export default function SpeakingPractice({
           </li>
           <li>You get <b>2 free attempts per day</b>. Need more? A Speaking pack adds extra attempts. Your recording is not stored by us, only the transcript and feedback. You can listen back to it on the result page until you leave.</li>
         </ul>
-        <button className="btn-primary" onClick={() => setAck(true)}>
+        <button className="btn-primary" onClick={acceptNotice}>
           I understand, let's practise
         </button>
       </div>
@@ -333,7 +355,11 @@ export default function SpeakingPractice({
   const header = (
     <>
     {showRetry && retryBanner}
-    <div className="flex items-center justify-between mb-6 text-sm">
+    {/* the way back is always top left */}
+    {(stage === "card" || stage === "result") && (
+      <button onClick={reset} className="block py-1.5 mb-2 text-sm text-clay-700 hover:underline">← All themes</button>
+    )}
+    <div className="flex flex-wrap items-center justify-between gap-2 mb-6 text-sm">
       <span className="text-ink/60">
         Free attempts left today: <b className="text-ink">{attemptsLeft} / 2</b>
         {(packLeft > 0 || packExpiry) && (
@@ -343,8 +369,8 @@ export default function SpeakingPractice({
           </>
         )}
       </span>
-      {stage !== "themes" && stage !== "prep" && stage !== "recording" && stage !== "analyzing" && (
-        <button onClick={reset} className="text-clay-600 hover:underline">← All themes</button>
+      {stage === "themes" && (
+        <button onClick={() => setAck(false)} className="py-1 text-ink/60 underline">How marking works</button>
       )}
     </div>
     </>

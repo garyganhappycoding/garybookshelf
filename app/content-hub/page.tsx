@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import BackLink from "@/components/BackLink";
 import { getResourceCategorySummaries } from "@/actions/resources";
 
 export const revalidate = 3600;
@@ -8,6 +9,7 @@ export default async function ContentHubPage() {
 
   return (
     <main className="max-w-4xl mx-auto px-5 py-14">
+      <BackLink href="/free-resources" label="Free notes" />
       <h1 className="font-hand text-4xl text-clay-700 mb-2">Content Hub</h1>
       <p className="text-ink/60 mb-8">Browse by category.</p>
 

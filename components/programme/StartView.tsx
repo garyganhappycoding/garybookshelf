@@ -29,7 +29,7 @@ export default function StartView({ state, form }: { state: string; form: number
         <div className="flex gap-2">{[4, 5].map((n) => <button key={n} type="button" onClick={() => setFm(n)} className={fm === n ? "btn-primary text-sm" : "btn-secondary text-sm"}>Form {n}</button>)}</div>
       </div>
       <p className="text-xs text-ink/60">你会和同一个州属、同一个年级的同学分在同一班。以后可以在设置里改。</p>
-      <button disabled={pending} className="btn-primary text-sm disabled:opacity-50">开始</button>
+      <button disabled={pending} className="btn-primary min-h-12 w-full text-sm disabled:opacity-50">下一步</button>
       {res.error && <p role="alert" className="text-sm text-red-700">{res.error}</p>}
     </form>
   );

@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import Link from "@/components/Link";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -58,6 +59,7 @@ export default async function WhichToBuyPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-5 py-14 space-y-12">
+      <BackLink href="/shop" label="Shop" />
       <header>
         <h1 className="text-2xl font-medium mb-1">我该买哪一个？</h1>
         <p className="text-ink/60 text-sm">Which one should I buy? 先找你的问题。</p>

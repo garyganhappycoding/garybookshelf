@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import Link from "@/components/Link";
 
 export const metadata = {
@@ -22,8 +23,8 @@ const STEPS: { n: number; en: string; zh: string; text: string; textZh: string; 
     n: 2,
     en: "Tap Shop",
     zh: "点「Shop」",
-    text: "Tap Shop in the menu. Find speaking冲刺包 and tap it.",
-    textZh: "点菜单里的 Shop，找到 speaking冲刺包 并点进去。",
+    text: "Tap Shop in the menu (bottom of the screen on a phone). Find speaking冲刺包 and tap it.",
+    textZh: "点菜单里的 Shop（手机在屏幕下方），找到 speaking冲刺包 并点进去。",
     img: "/guide/buy-2.webp",
     alt: "Shop page on a phone",
   },
@@ -88,6 +89,7 @@ const STEPS: { n: number; en: string; zh: string; text: string; textZh: string; 
 export default function HowToBuyPage() {
   return (
     <div className="max-w-xl mx-auto px-5 py-12">
+      <BackLink href="/shop" label="Shop" />
       <h1 className="font-hand text-4xl text-clay-700 mb-1">How to buy</h1>
       <p className="text-ink/70 mb-1">8 easy steps for the speaking冲刺包, or any product in the shop.</p>
       <p className="text-ink/70 mb-8">购买 speaking冲刺包（或商店任何产品）的 8 个简单步骤。</p>

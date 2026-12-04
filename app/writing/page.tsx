@@ -42,7 +42,7 @@ export default async function WritingPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-5 py-14">
+    <div className="max-w-3xl mx-auto px-5 py-8 sm:py-12">
       <div className="flex items-start justify-between gap-3">
         <h1 className="font-hand text-4xl text-clay-700 mb-1">Essay marking</h1>
         {user && (
@@ -70,10 +70,10 @@ export default async function WritingPage() {
             <li>🔒 With an essay pack: how to reach the next mark, and your essay with the words that earned and lost marks highlighted</li>
           </ul>
           <div className="flex justify-center gap-3">
-            <Link prefetch={false} href="/login" className="btn-primary">
+            <Link prefetch={false} href="/login?next=%2Fwriting" className="btn-primary">
               Log in
             </Link>
-            <Link prefetch={false} href="/signup" className="btn-secondary">
+            <Link prefetch={false} href="/signup?next=%2Fwriting" className="btn-secondary">
               Sign up
             </Link>
           </div>
