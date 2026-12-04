@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { Block, Response } from "@/lib/programme/week-content";
 import { answerAction, reportAction, setInstructionLangAction, type Result } from "@/app/programme/today/actions";
+import Link from "@/components/Link";
 import BlockView from "./BlockView";
 import FlashQuiz from "./FlashQuiz";
 import HighlightEssay from "./HighlightEssay";
@@ -15,6 +16,8 @@ type Props = {
   day: string; lang: "BM" | "BI"; ilang: "en" | "zh"; card: CardData;
   submitted: boolean; submissionId: string | null; feedback: string | null; aiStatus: string | null; answerText: string | null;
   marks: { k: string; w: string; c: 1 | 2 }[] | null;
+  // Content review (admin): the same card the student gets, but nothing is sent or saved; the language button is a link.
+  preview?: { langHref: string };
 };
 const init: Result = {};
 
@@ -69,7 +72,7 @@ function Sheet({ steps, blocks, ilang }: { steps?: Block; blocks: Block[]; ilang
   );
 }
 
-export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitted, submissionId, feedback, aiStatus, answerText, marks }: Props) {
+export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitted, submissionId, feedback, aiStatus, answerText, marks, preview }: Props) {
   const [res, action, pending] = useActionState(answerAction, init);
   const [switching, startSwitch] = useTransition();
   const [step, setStep] = useState(0);            // phone only: day 1 is three steps
@@ -131,10 +134,14 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
           <p className="font-medium">{card.label[ilang]}{card.minutes ? <span className="font-normal text-ink/60"> · {T("预计", "about")} {card.minutes} {T("分钟", "min")}</span> : null}</p>
           <p className="text-xs text-ink/60">{T(`第 ${card.week.n} 周`, `Week ${card.week.n}`)} · {card.week.theme[ilang]}</p>
         </div>
-        <button type="button" disabled={switching} onClick={() => startSwitch(async () => { await setInstructionLangAction(ilang === "zh" ? "en" : "zh"); })}
-          aria-label={T("把说明换成英文", "Show instructions in Chinese")} className="min-h-10 shrink-0 rounded-full border border-ink/15 bg-white px-3 text-xs">
-          {ilang === "zh" ? "English" : "中文"}
-        </button>
+        {preview ? (
+          <Link href={preview.langHref} scroll={false} className="flex min-h-10 shrink-0 items-center rounded-full border border-ink/15 bg-white px-3 text-xs">{ilang === "zh" ? "English" : "中文"}</Link>
+        ) : (
+          <button type="button" disabled={switching} onClick={() => startSwitch(async () => { await setInstructionLangAction(ilang === "zh" ? "en" : "zh"); })}
+            aria-label={T("把说明换成英文", "Show instructions in Chinese")} className="min-h-10 shrink-0 rounded-full border border-ink/15 bg-white px-3 text-xs">
+            {ilang === "zh" ? "English" : "中文"}
+          </button>
+        )}
       </div>
 
       {res.gain && (
@@ -153,7 +160,7 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
           <p className="text-sm text-ink/70">{T("点这里看它背面 Gary 写给你的话", "Tap to read the note Gary wrote on its back")}</p>
         </a>
       )}
-      <form action={action} className="space-y-4">
+      <form action={preview ? undefined : action} onSubmit={preview ? (e) => e.preventDefault() : undefined} className="space-y-4">
         <input type="hidden" name="day" value={day} /><input type="hidden" name="lang" value={lang} />
         {day1 && (
           <div className="md:hidden grid grid-cols-3 rounded-full border border-ink/10 bg-white p-1 text-sm" role="tablist">
@@ -223,7 +230,7 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
                   {step === 0 ? T("下一步：翻牌", "Next: flash cards") : T("下一步：造句", "Next: sentences")}
                 </button>
               ) : null}
-              <button disabled={pending} className={`btn-primary w-full min-h-12 disabled:opacity-50 md:w-auto md:min-h-0 ${day1 && step < 2 ? "hidden md:inline-block" : ""}`}>
+              <button type={preview ? "button" : "submit"} disabled={pending} className={`btn-primary w-full min-h-12 disabled:opacity-50 md:w-auto md:min-h-0 ${day1 && step < 2 ? "hidden md:inline-block" : ""}`}>
                 {pending ? T("交上去中，AI 在看…", "Submitting, the AI is reading…") : T("交上去", "Hand in")}
               </button>
             </div>
