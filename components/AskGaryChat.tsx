@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusMode } from "@/components/useFocusMode";
+
 // Ask Gary chat with saved history (ChatGPT-style sidebar). Replies come from /api/ask-gary,
 // which answers ONLY from Gary's approved knowledge.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -63,6 +65,7 @@ const dayLabel = (iso: string) => {
 };
 
 export default function AskGaryChat({ userId, initialLeft, limit, isAdmin }: { userId: string; initialLeft: number; limit: number; isAdmin: boolean }) {
+  useFocusMode(true); // full-height chat: its input sits where the phone bottom bar would be
   const supabase = useRef(createClient()).current;
 
   const [convs, setConvs] = useState<Conv[]>([]);

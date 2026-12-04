@@ -39,7 +39,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const history = a.isAdmin ? demoHistory(cal, a.today) : realHistory(cal, a.today, await myHistoryRows(a.userId));
   const f = facts(cal, a.today, history);
   const mon = mondayOf(parse(today)), first = cal.group === "A" ? addDays(mon, -1) : mon;
-  const LABEL: Record<string, string> = { mon: "1", tue: "2", wed: "3", thu: "4", fri: "5", sat: "六", sun: "日" };
+  const LABEL: Record<string, string> = { mon: "1", tue: "2", wed: "3", thu: "4", fri: "5", sat: "6", sun: "7" };
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const dd = addDays(first, i), k = key(dd);
     return { k, label: LABEL[dayKeyFor(cal.group, dd.getDay())], state: history[k] ?? null, future: !a.isAdmin && k > a.today };

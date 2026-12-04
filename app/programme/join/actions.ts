@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireProgrammeSignedIn } from "@/lib/programme/gate";
-import { createGroup, submitReceipt } from "@/lib/programme/groups";
+import { createGroup, lookUpGroup, submitReceipt } from "@/lib/programme/groups";
 
 export type ActionResult = { error?: string; ok?: boolean };
 
@@ -17,6 +17,13 @@ export async function createGroupAction(_: ActionResult, form: FormData): Promis
   if (r.error) return { error: r.error };
   revalidatePath("/programme/join");
   return { ok: true };
+}
+
+export type LookUpResult = { error?: string; groupNo?: number; size?: number; price?: number };
+export async function lookUpAction(_: LookUpResult, form: FormData): Promise<LookUpResult> {
+  const u = await who();
+  if (!u) return { error: "请先登录。" };
+  return lookUpGroup(u.id, u.email, Number(form.get("group_no")));
 }
 
 export async function receiptAction(_: ActionResult, form: FormData): Promise<ActionResult> {

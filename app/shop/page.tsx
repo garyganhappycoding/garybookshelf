@@ -13,38 +13,78 @@ export default async function ShopPage() {
     .eq("is_published", true)
     .order("created_at", { ascending: false });
 
-  return (
-    <div className="max-w-5xl mx-auto px-5 py-14">
-      <h1 className="text-2xl font-medium mb-1">Shop</h1>
-      <Link href="/which-to-buy" className="block card !border-clay-400 mb-4 hover:bg-cream-100">
-        <p className="font-medium">不知道买哪一个？ Not sure which one to buy?</p>
-        <p className="text-sm text-ink/70">看每个产品里面有什么，和适合什么问题 · See what is inside each product and which one fits you →</p>
-      </Link>
-      <p className="text-ink/60 mb-8">
-        First time buying? <Link href="/how-to-buy" className="text-clay-600 underline font-medium">See the 8 steps · 购买步骤</Link>. Pay with Touch &apos;n Go. After I approve your payment, your order is in{" "}
-        <Link prefetch={false}  href="/dashboard" className="text-clay-600 underline">My orders</Link> (top right), ready to download.{" "}
-        <a href="#speaking-free-vs-paid" className="text-clay-600 underline">Not sure about the Speaking AI? Compare free and paid.</a>
-      </p>
+  const all = products ?? [];
+  // a product with a file or link is notes (bundles with attempts included); the rest are plain AI packs
+  const hasNotes = (p: any) => Boolean(p.external_link || p.file_path || p.product_files?.length);
+  const cheapestFirst = (a: any, b: any) => Number(a.price_myr) - Number(b.price_myr);
+  const speaking = all.filter((p) => !hasNotes(p) && p.speaking_pack_attempts).sort(cheapestFirst);
+  const essay = all.filter((p) => !hasNotes(p) && !p.speaking_pack_attempts && p.writing_pack_attempts).sort(cheapestFirst);
+  const notes = all.filter((p) => !speaking.includes(p) && !essay.includes(p));
+  const sections = [
+    { id: "notes", title: "Notes", text: "PDF notes you download. Some include AI attempts.", items: notes },
+    { id: "speaking", title: "Speaking attempts", text: "More AI speaking practice and the full report.", items: speaking },
+    { id: "essay", title: "Essay marking", text: "More essays marked by the AI.", items: essay },
+  ].filter((s) => s.items.length > 0);
 
-      {products && products.length > 0 ? (
-        <div className="grid sm:grid-cols-3 gap-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
+  return (
+    <div className="max-w-5xl mx-auto px-5 py-8 sm:py-12">
+      <h1 className="font-hand text-4xl text-clay-700 mb-1">Shop</h1>
+      <p className="text-ink/60 text-sm mb-4">Pay with Touch &apos;n Go and upload your receipt. After I approve it, your order is in My orders.</p>
+      <div className="flex flex-wrap gap-2 mb-5">
+        <Link href="/which-to-buy" className="btn-secondary">🤔 Which one? · 买哪一个</Link>
+        <Link href="/how-to-buy" className="btn-secondary">📖 How to buy · 购买步骤</Link>
+      </div>
+
+      {process.env.PROGRAMME_OPEN === "true" && (
+        <Link href="/programme/join" className="card mb-5 flex items-center gap-4 !p-4 hover:border-clay-400">
+          <span aria-hidden className="text-2xl">📅</span>
+          <span className="flex-1"><span className="block font-semibold">陪你读书 2027</span><span className="block text-sm text-ink/60">一年 RM200，大约每个上课日 RM1。</span></span>
+          <span className="text-sm font-medium text-clay-700">打开 →</span>
+        </Link>
+      )}
+
+      {sections.length > 0 ? (
+        <>
+          <nav aria-label="Shop sections" className="flex flex-wrap gap-x-5 border-b border-ink/10 mb-6 text-sm">
+            {sections.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className="py-2.5 font-medium text-clay-700 hover:underline">
+                {s.title}
+              </a>
+            ))}
+          </nav>
+          {sections.map((s) => (
+            <section key={s.id} id={s.id} className="mb-10 scroll-mt-20">
+              <h2 className="text-lg font-semibold">{s.title}</h2>
+              <p className="text-sm text-ink/60 mb-3">
+                {s.text}
+                {s.id === "speaking" && (
+                  <>
+                    {" "}
+                    <a href="#speaking-free-vs-paid" className="text-clay-700 underline">Compare free and paid</a>
+                  </>
+                )}
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                {s.items.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            </section>
           ))}
-        </div>
+        </>
       ) : (
-        <p className="text-ink/50">Nothing here yet — check back soon.</p>
+        <p className="text-ink/50">Nothing here yet. Check back soon.</p>
       )}
 
       <SpeakingFreeVsPaid
-        packs={(products ?? [])
+        packs={all
           .filter((p) => p.speaking_pack_attempts)
           .map((p) => ({
             id: p.id,
             title: p.title,
             price_myr: p.price_myr,
             speaking_pack_attempts: p.speaking_pack_attempts,
-            hasNotes: Boolean(p.external_link || p.file_path),
+            hasNotes: hasNotes(p),
           }))}
       />
     </div>

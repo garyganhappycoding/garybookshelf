@@ -19,16 +19,35 @@ export const FRAMES: Record<string, { name: string; css: React.CSSProperties }> 
   dash: { name: "虚线", css: { padding: 6, outline: "3px dashed #c2623a", outlineOffset: -2 } },
 };
 
+function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="flex h-11 w-11 items-center justify-center rounded-full border border-ink/15 bg-white text-ink shadow-lg">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
+    </button>
+  );
+}
+
 export default function WallEditor({ pieces, initial }: { pieces: Piece[]; initial: Init }) {
   const [items, setItems] = useState<WallItem[]>(initial.layout);
   const [bg, setBg] = useState(initial.bg in BGS ? initial.bg : "ink");
   const [frame, setFrame] = useState(initial.frame in FRAMES ? initial.frame : "none");
   const [sel, setSel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null); // the note being typed in; every other time a note drags like a badge
+  const noteEl = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"" | "saving" | "saved">("");
   const box = useRef<HTMLDivElement>(null);
   const zTop = useRef(Math.max(10, ...initial.layout.map((i) => i.z)));
   const first = useRef(true);
   const byKey = new Map(pieces.map((p) => [p.key, p]));
+  const selected = items.find((i) => i.id === sel);
+
+  // when a note starts being edited, put the cursor at the end of its text
+  useEffect(() => {
+    const el = noteEl.current; if (!editing || !el) return;
+    el.focus();
+    const range = document.createRange(); range.selectNodeContents(el); range.collapse(false);
+    const picked = window.getSelection(); picked?.removeAllRanges(); picked?.addRange(range);
+  }, [editing]);
 
   // save a moment after every change
   useEffect(() => {
@@ -51,14 +70,25 @@ export default function WallEditor({ pieces, initial }: { pieces: Piece[]; initi
     setItems((l) => [...l, { id, kind: "note", text: "今天我做到了！", x: 10 + Math.random() * 40, y: 10 + Math.random() * 40, w: 36, rot: 0, z: zTop.current }]); setSel(id);
   }
 
+  // Drag anywhere on a piece to move it. A tap (no movement) on a note that is already selected starts typing in it.
   function startMove(e: React.PointerEvent, it: WallItem) {
-    if ((e.target as HTMLElement).dataset.h || (e.target as HTMLElement).isContentEditable) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setSel(it.id); zTop.current += 1; patch(it.id, { z: zTop.current });
+    if ((e.target as HTMLElement).dataset.h || editing === it.id) return;
+    (document.activeElement as HTMLElement | null)?.blur(); // saves a note that was being typed in
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement, wasSelected = sel === it.id;
+    el.setPointerCapture(e.pointerId);
+    setSel(it.id); setEditing(null); zTop.current += 1; patch(it.id, { z: zTop.current });
     const r = rect(), sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-    const el = e.currentTarget as HTMLElement;
-    el.onpointermove = (m) => patch(it.id, { x: ox + ((m.clientX - sx) / r.width) * 100, y: oy + ((m.clientY - sy) / r.height) * 100 });
-    el.onpointerup = () => { el.onpointermove = null; el.onpointerup = null; };
+    let moved = false;
+    const keep = (v: number) => Math.max(-it.w / 2, Math.min(100 - it.w / 2, v)); // at least half stays on the wall
+    el.onpointermove = (m) => {
+      if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 5) return;
+      moved = true;
+      patch(it.id, { x: keep(ox + ((m.clientX - sx) / r.width) * 100), y: Math.max(-5, Math.min(90, oy + ((m.clientY - sy) / r.height) * 100)) });
+    };
+    const end = () => { el.onpointermove = null; el.onpointerup = null; el.onpointercancel = null; };
+    el.onpointerup = () => { end(); if (!moved && wasSelected && it.kind === "note") setEditing(it.id); };
+    el.onpointercancel = end;
   }
   function startResize(e: React.PointerEvent, it: WallItem, el: HTMLElement) {
     e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -90,17 +120,18 @@ export default function WallEditor({ pieces, initial }: { pieces: Piece[]; initi
             {Object.entries(FRAMES).map(([k, v]) => <button key={k} type="button" onClick={() => setFrame(k)} className={`min-h-9 rounded-lg border px-3 ${frame === k ? "border-ink bg-ink text-white" : "border-ink/15"}`}>{v.name}</button>)}</div>
         </div>
         <div style={FRAMES[frame].css} className="rounded-md">
-          <div ref={box} className="relative aspect-[16/10] w-full touch-none overflow-hidden rounded-[3px]" style={BGS[bg].css} onPointerDown={(e) => { if (e.target === box.current) setSel(null); }}>
+          <div ref={box} className="relative aspect-[16/10] w-full touch-none overflow-hidden rounded-[3px]" style={BGS[bg].css} onPointerDown={(e) => { if (e.target === box.current) { setSel(null); setEditing(null); } }}>
             {items.map((it) => {
               const p = it.kind === "badge" ? byKey.get(it.key) : null;
               if (it.kind === "badge" && !p) return null;
               const on = sel === it.id;
               return (
-                <div key={it.id} onPointerDown={(e) => startMove(e, it)} className={`absolute cursor-grab select-none touch-none ${on ? "outline outline-[1.5px] outline-[#c2623a]" : ""}`}
+                <div key={it.id} onPointerDown={(e) => startMove(e, it)} className={`absolute touch-none ${editing === it.id ? "cursor-text" : "cursor-grab select-none"} ${on ? "outline outline-[1.5px] outline-[#c2623a]" : ""}`}
                   style={{ left: `${it.x}%`, top: `${it.y}%`, width: `${it.w}%`, aspectRatio: it.kind === "note" ? "2 / 1" : "1 / 1", zIndex: it.z, transform: `rotate(${it.rot}deg)` }}>
                   {it.kind === "badge"
                     ? <div className="h-full w-full [filter:drop-shadow(0_8px_8px_rgba(0,0,0,.45))] [&_svg]:pointer-events-none [&_svg]:h-full [&_svg]:w-full [&_svg]:overflow-visible" dangerouslySetInnerHTML={{ __html: p!.svg }} />
-                    : <div contentEditable suppressContentEditableWarning onBlur={(e) => patch(it.id, { text: e.currentTarget.innerText.slice(0, 200) })} onFocus={() => setSel(it.id)}
+                    : <div ref={editing === it.id ? noteEl : undefined} contentEditable={editing === it.id} suppressContentEditableWarning
+                        onBlur={(e) => { patch(it.id, { text: e.currentTarget.innerText.slice(0, 200) }); setEditing(null); }}
                         className="h-full w-full overflow-hidden whitespace-pre-wrap rounded bg-[#fff0b3] p-2 text-[15px] text-[#2b2622] shadow-md outline-none">{it.text}</div>}
                   {on && (
                     <>
@@ -114,15 +145,17 @@ export default function WallEditor({ pieces, initial }: { pieces: Piece[]; initi
                 </div>
               );
             })}
+            {selected && (
+              <div className="absolute right-2 top-2 flex gap-2" style={{ zIndex: 10000 }} onPointerDown={(e) => e.stopPropagation()}>
+                {selected.kind === "note" && <Tool label="改便条的字" onClick={() => setEditing(selected.id)}><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3" /></Tool>}
+                <Tool label="放到最前面" onClick={() => { zTop.current += 1; patch(selected.id, { z: zTop.current }); }}><rect x="9" y="9" width="11" height="11" rx="2" fill="currentColor" /><path d="M15 5H6a2 2 0 0 0-2 2v9" /></Tool>
+                <Tool label="拿下来" onClick={() => { setItems((l) => l.filter((i) => i.id !== selected.id)); setSel(null); setEditing(null); }}><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v5M14 11v5" /></Tool>
+              </div>
+            )}
             {!items.length && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm text-white/50">从右边点一枚徽章，放到这面墙上。</p>}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <button type="button" disabled={!sel} onClick={() => { zTop.current += 1; if (sel) patch(sel, { z: zTop.current }); }} className="min-h-9 rounded-lg border border-ink/15 px-3 disabled:opacity-40">放到最前面</button>
-          <button type="button" disabled={!sel} onClick={() => { setItems((l) => l.filter((i) => i.id !== sel)); setSel(null); }} className="min-h-9 rounded-lg border border-ink/15 px-3 disabled:opacity-40">拿下来</button>
-          <span className="text-xs text-ink/50">{state === "saving" ? "保存中…" : state === "saved" ? "已保存" : ""}</span>
-        </div>
-        <p className="mt-2 text-xs text-ink/60">拖动换位置；拉四个角的白点放大缩小；拉上面的圆点旋转。便条点进去直接改字。</p>
+        <p className="mt-2 text-xs text-ink/60">拖动换位置；拉四个角的白点放大缩小；拉上面的圆点旋转。便条选中后再点一下，就可以改字。<span className="ml-1 text-ink/50" role="status">{state === "saving" ? "保存中…" : state === "saved" ? "已保存" : ""}</span></p>
       </div>
       <aside className="h-fit rounded-2xl border border-ink/15 bg-white p-3">
         <h2 className="mb-2 text-sm font-medium">我的徽章（点一下放到墙上）</h2>

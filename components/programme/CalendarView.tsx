@@ -42,12 +42,14 @@ export default function CalendarView({ state: stateId, form, exams, today: TODAY
 
   return (
     <div>
-      <h1 className="text-2xl font-medium mb-1">陪你读书 2027</h1>
+      <h1 className="text-2xl font-medium mb-1">日历</h1>
       <p className="text-sm text-ink/60 mb-4">
         {demo ? `示范日期：${cn(parse(TODAY))}` : `今天：${cn(parse(TODAY))}`}{!demo && TODAY < "2027-01-04" ? " · 第 1 周从 2027 年 1 月 4 日开始" : ""}
       </p>
 
-      <div className="card mb-5 !py-4">
+      <Link href="/programme/today" className="btn-primary mb-4 flex min-h-12 items-center justify-center text-base">做今天的任务 →</Link>
+
+      <div className="card mb-3 !py-4">
         <div className="flex items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap text-sm font-semibold tabular-nums md:justify-between md:gap-2 md:text-xl">
           <span className="shrink-0">{f.week ? `第 ${f.week}/${f.weeks} 周` : "学校假期"}</span>
           <span className="shrink-0">{f.left}/{f.total} 天上课</span>
@@ -60,15 +62,9 @@ export default function CalendarView({ state: stateId, form, exams, today: TODAY
         )}
       </div>
 
-      <div className="mb-4 text-sm">
-        <span className="text-ink/70">{cal.state.zh} · Form {form} · {cal.group} 组</span>
-        <Link href="/programme/settings" className="ml-2 text-xs text-ink/50 underline">改</Link>
-        <p className="text-xs text-ink/60 mt-1">
-          {cal.group === "A" ? "A 组学校星期日到四上课，星期五和六休息。每周任务也提早一天。" : "B 组学校星期一到五上课，星期六和日休息。"}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink/70 mb-4">
+      <details className="mb-4 text-sm">
+        <summary className="cursor-pointer py-2 text-ink/70">{cal.state.zh} · Form {form} · 颜色是什么意思？</summary>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 text-xs text-ink/70">
         <span><i className="inline-block w-3 h-3 rounded bg-sage-500 align-middle mr-1" />已完成</span>
         <span><i className="inline-block w-3 h-3 rounded bg-red-200 align-middle mr-1" />没完成</span>
         <span><i className="inline-block w-3 h-3 rounded bg-yellow-200 align-middle mr-1" />补做</span>
@@ -79,8 +75,11 @@ export default function CalendarView({ state: stateId, form, exams, today: TODAY
         <span><i className="inline-block w-3 h-3 rounded border border-dashed border-ink/40 align-middle mr-1" />还没开放</span>
         <span><i className="inline-block w-3 h-3 rounded ring-2 ring-clay-600 align-middle mr-1" />今天</span>
       </div>
+        <p className="text-xs text-ink/60">{cal.group === "A" ? "A 组学校星期日到四上课，星期五和六休息。每周任务也提早一天。" : "B 组学校星期一到五上课，星期六和日休息。"}</p>
+        <Link href="/programme/settings" className="inline-block py-2 text-xs text-clay-700 underline">改州属或年级</Link>
+      </details>
 
-      <div className={`card mb-5 ${sheet ? "fixed inset-x-0 bottom-[env(safe-area-inset-bottom,0px)] z-30 mb-0 rounded-b-none shadow-2xl" : "hidden"} md:static md:mb-5 md:block md:rounded-2xl md:shadow-none`} aria-live="polite">
+      <div className={`card mb-5 ${sheet ? "fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 mb-0 rounded-b-none shadow-2xl" : "hidden"} md:static md:mb-5 md:block md:rounded-2xl md:shadow-none`} aria-live="polite">
         <div className="flex items-start justify-between"><p className="font-medium mb-2">{cn(d)} 星期{WEEKDAY_ZH[wd]}</p><button type="button" onClick={() => setSheet(false)} aria-label="关闭" className="-mr-2 -mt-2 h-11 w-11 text-xl text-ink/50 md:hidden">×</button></div>
         <div className="flex flex-wrap gap-2 mb-3 text-xs">
           {hol && <span className="rounded-full bg-clay-400/25 text-clay-700 px-2 py-1">公共假期：{holidayName(hol)}</span>}

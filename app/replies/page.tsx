@@ -1,5 +1,7 @@
 "use client";
 
+import BackLink from "@/components/BackLink";
+
 import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 import { getMyThreads, type ThreadSummary } from "@/actions/community";
@@ -17,6 +19,7 @@ export default function RepliesPage() {
 
   return (
     <div className="max-w-xl mx-auto px-5 py-12">
+      <BackLink href="/hi" label="Say hi" />
       <h1 className="font-hand text-4xl text-clay-700 mb-1">Gary&apos;s replies</h1>
       <p className="text-ink/70 mb-6">Your questions and my answers. Open one to read it and reply.</p>
 

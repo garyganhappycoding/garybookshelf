@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import Link from "@/components/Link";
 import WinCard from "@/components/WinCard";
 import { GOAL, GOAL_DEADLINE } from "@/lib/community";
@@ -28,6 +29,7 @@ export default async function HundredPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-5 py-12">
+      <BackLink href="/hi" label="Say hi" />
       <div className="max-w-3xl">
         <p className="text-sm text-clay-700 font-medium uppercase tracking-wide mb-1">2026 goal</p>
         <h1 className="font-hand text-5xl text-clay-700 mb-2">The Bookshelf 100</h1>

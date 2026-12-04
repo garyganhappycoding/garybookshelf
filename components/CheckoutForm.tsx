@@ -45,8 +45,11 @@ export default function CheckoutForm({
   if (!isLoggedIn) {
     return (
       <div className="card">
-        <p className="mb-3 text-ink/70">Log in to purchase this item.</p>
-        <Link prefetch={false}  href="/login" className="btn-primary">Log in</Link>
+        <p className="mb-3 text-ink/70">Log in to buy this. You will come straight back here.</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/login?next=${encodeURIComponent(`/shop/${productId}`)}`} className="btn-primary">Log in to buy</Link>
+          <Link href={`/signup?next=${encodeURIComponent(`/shop/${productId}`)}`} className="btn-secondary">Create a free account</Link>
+        </div>
       </div>
     );
   }

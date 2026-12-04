@@ -56,7 +56,7 @@ async function currentUser() {
 /** For the sales/join page: the admin, or any signed-in student once the programme is open. */
 export async function requireProgrammeSignedIn(): Promise<Access> {
   const u = await currentUser();
-  if (!u) { if (programmeOpen()) redirect("/login"); notFound(); }
+  if (!u) { if (programmeOpen()) redirect("/login?next=/programme/join"); notFound(); }
   // beta testers only matter while the programme is closed; once it is open everyone is treated the same
   const beta = !u.isAdmin && !programmeOpen() ? await betaRow(u.email) : null;
   if (!u.isAdmin && !programmeOpen() && !beta) notFound();

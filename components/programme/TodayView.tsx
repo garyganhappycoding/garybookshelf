@@ -51,30 +51,22 @@ export default function TodayView({ data }: { data: TodayData }) {
           <b>{data.resultPrompt.name.replace(/（.*?）/g, "")}考完了。</b> 把成绩单交上来，看看你进步了多少 →
         </a>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-ink/60">{cn(d)} 星期{WEEKDAY_ZH[d.getDay()]}{data.demo ? "（示范日期）" : ""}</p>
-        <div className="flex items-center gap-2">
-          <Link aria-label="前一天" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-white text-lg hover:bg-ink/5" href={`/programme/today?lang=${data.lang}&date=${key(addDays(d, -1))}`}>←</Link>
-          {data.demo || key(addDays(d, 1)) <= data.todayReal ? (
-            <Link aria-label="后一天" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-white text-lg hover:bg-ink/5" href={`/programme/today?lang=${data.lang}&date=${key(addDays(d, 1))}`}>→</Link>
-          ) : <span aria-hidden className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 text-lg text-ink/25">→</span>}
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-medium">今天</h1>
+          <p className="text-sm text-ink/60">{cn(d)} 星期{WEEKDAY_ZH[d.getDay()]}{data.demo ? "（示范日期）" : ""}</p>
+          <p className="text-xs text-ink/50">{data.stats.week ? `第 ${data.stats.week}/${data.stats.weeks} 周` : "学校假期"} · 还有 {data.stats.left} 天上课</p>
         </div>
+        <span className="shrink-0 rounded-full border border-ink/10 bg-white px-3 py-1.5 text-sm"><span className={data.stats.streak > 0 ? "" : "grayscale opacity-60"} aria-hidden>🔥</span> <b>{data.stats.streak}</b> <span className="text-ink/60">天连续</span></span>
       </div>
-      <h1 className="text-2xl font-medium mb-2">今天</h1>
       {data.beta && (
-        <div className="mb-3 rounded-xl border border-sage-400/50 bg-sage-400/15 p-3 text-sm text-ink/80">
-          <b>你是内测同学，谢谢你。</b> 你交上去的答案，AI 会先批改；<b>Gary 也会亲自看你的答案和 AI 的反馈，再给你评语。</b>
-          每天做完作业后，请在最下面填「今日反馈」，写得越具体越有用。
-        </div>
+        <details className="mb-3 rounded-xl border border-sage-400/50 bg-sage-400/15 px-3 text-sm text-ink/80">
+          <summary className="cursor-pointer py-2.5 font-medium">你是内测同学，谢谢你（点开看要做什么）</summary>
+          <p className="pb-3">你交上去的答案，AI 会先批改；<b>Gary 也会亲自看你的答案和 AI 的反馈，再给你评语。</b>每天做完作业后，请在最下面填「今日反馈」，写得越具体越有用。</p>
+        </details>
       )}
 
-      <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-5 pb-1 text-xs md:mx-0 md:px-0" aria-label="进度">
-        <span className="shrink-0 rounded-xl border border-ink/10 bg-white px-3 py-1.5 text-ink/70"><b className="mr-1 text-sm text-ink">{data.stats.week ? `第 ${data.stats.week}/${data.stats.weeks} 周` : "学校假期"}</b></span>
-        <span className="shrink-0 rounded-xl border border-ink/10 bg-white px-3 py-1.5 text-ink/70"><b className="mr-1 text-sm text-ink">{data.stats.left}/{data.stats.total}</b>天上课</span>
-        <span className="shrink-0 rounded-xl border border-ink/10 bg-white px-3 py-1.5 text-ink/70"><span className={data.stats.streak > 0 ? "" : "grayscale opacity-60"} aria-hidden>🔥</span> <b className="mr-1 text-sm text-ink">{data.stats.streak}</b>天连续</span>
-      </div>
-
-      <div className="mb-4 grid grid-cols-7 gap-1.5" role="navigation" aria-label="这一周">
+      <div className="mb-1 grid grid-cols-7 gap-1.5" role="navigation" aria-label="这一周">
         {data.weekDays.map((w) => {
           const cls = `flex h-11 items-center justify-center rounded-xl border text-sm ${w.k === data.day ? "border-clay-600 bg-clay-600 text-white" : w.state === "done" ? "border-sage-400/50 bg-sage-400/25 text-sage-600" : w.state === "missed" ? "border-red-200 bg-red-100 text-red-800" : w.state === "makeup" ? "border-yellow-200 bg-yellow-100 text-yellow-900" : "border-ink/10 bg-white text-ink/60"}`;
           return w.future
@@ -82,11 +74,16 @@ export default function TodayView({ data }: { data: TodayData }) {
             : <Link key={w.k} href={`/programme/today?lang=${data.lang}&date=${w.k}`} className={cls} aria-label={w.k}>{w.label}</Link>;
         })}
       </div>
+      <div className="mb-3 flex justify-between text-xs text-clay-700">
+        <Link className="py-2" href={`/programme/today?lang=${data.lang}&date=${key(addDays(d, -7))}`}>‹ 上一周</Link>
+        {(data.demo || key(addDays(d, 7)) <= data.todayReal) ? <Link className="py-2" href={`/programme/today?lang=${data.lang}&date=${key(addDays(d, 7))}`}>下一周 ›</Link>
+          : data.day !== data.todayReal ? <Link className="py-2" href={`/programme/today?lang=${data.lang}`}>回到今天 ›</Link> : null}
+      </div>
 
-      <div role="tablist" className="flex gap-2 mb-4">
+      <div role="tablist" className="mb-4 grid grid-cols-2 rounded-full border border-ink/10 bg-white p-1 text-sm">
         {(["BM", "BI"] as const).map((l) => (
           <Link key={l} role="tab" aria-selected={data.lang === l} href={`/programme/today?lang=${l}&date=${data.day}`}
-            className={data.lang === l ? "btn-primary text-sm" : "btn-secondary text-sm"}>{l}</Link>
+            className={`flex min-h-11 items-center justify-center rounded-full ${data.lang === l ? "bg-clay-400/30 font-semibold text-clay-700" : "text-ink/60"}`}>{l === "BM" ? "马来文 BM" : "英文 BI"}</Link>
         ))}
       </div>
 
@@ -99,11 +96,11 @@ export default function TodayView({ data }: { data: TodayData }) {
               submissionId={data.submissionId} feedback={data.feedback} aiStatus={data.aiStatus} answerText={data.answerText} marks={data.marks} />
           </div>
 
-          <div className="card">
-            <p className="font-medium mb-2">同学讨论</p>
-            {!submitted ? (
-              <p className="text-sm text-ink/60">先交上你自己的答案，才看得到同学的。</p>
-            ) : (
+          {!submitted ? (
+            <p className="px-1 text-sm text-ink/50">💬 交上你的答案之后，就看得到同学的讨论。</p>
+          ) : (
+            <div className="card">
+              <p className="font-medium mb-2">同学讨论</p>
               <>
                 <ul className="space-y-2 mb-3">
                   {data.comments.length === 0 && <li className="text-sm text-ink/60">还没有留言，你来当第一个。</li>}
@@ -124,8 +121,8 @@ export default function TodayView({ data }: { data: TodayData }) {
                 </form>
                 <p className="text-xs text-ink/50 mt-2">只用昵称，不留联系方式，不贴链接。AI 没把握的留言，会等 Gary 来看。</p>
               </>
-            )}
-          </div>
+            </div>
+          )}
           {data.beta && <BetaFeedback key={`${data.day}-${data.lang}`} day={data.day} lang={data.lang} submitted={data.submitted} saved={data.beta.saved} />}
         </>
       )}

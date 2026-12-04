@@ -6,6 +6,7 @@ import ProductPrice from "@/components/ProductPrice";
 import ProductGallery from "@/components/ProductGallery";
 import ProductCard from "@/components/ProductCard";
 import Link from "@/components/Link";
+import BackLink from "@/components/BackLink";
 import { getProductsBySales } from "@/lib/best-sellers";
 
 export async function generateStaticParams() {
@@ -47,11 +48,18 @@ export default async function ProductPage({
   const images: string[] = product.image_urls?.length ? product.image_urls : product.image_url ? [product.image_url] : [];
 
   return (
-    <div className="max-w-3xl mx-auto px-5 py-14 grid sm:grid-cols-2 gap-8">
+    <div className="max-w-3xl mx-auto px-5 py-6 sm:py-10 grid sm:grid-cols-2 gap-8">
+      <div className="sm:col-span-2 -mb-8">
+        <BackLink href="/shop" label="Shop" />
+      </div>
       <div>
         <ProductGallery images={images} title={product.title} />
-        <p className="text-xs text-clay-600 uppercase tracking-wide mb-1 mt-4">{product.category}</p>
-        <h1 className="text-2xl font-medium mb-2">{product.title}</h1>
+        {product.category !== "other" && <p className="text-xs text-clay-600 uppercase tracking-wide mb-1 mt-4">{product.category}</p>}
+        <h1 className="text-2xl font-medium mb-2 mt-1">{product.title}</h1>
+        {/* phones: the payment box is below the description, so one button jumps straight to it */}
+        <a href="#pay" className="btn-primary block text-center mb-4 sm:hidden">
+          Buy now · 购买 ↓
+        </a>
         <p className="text-ink/70 leading-relaxed mb-4 whitespace-pre-line">{product.description}</p>
         <p className="text-sm mb-4">
           <Link href="/which-to-buy" className="text-clay-600 underline">不确定是不是这个？看「我该买哪一个」 · Not sure? See which one to buy</Link>
@@ -83,7 +91,7 @@ export default async function ProductPage({
         ) : null}
       </div>
 
-      <div>
+      <div id="pay" className="scroll-mt-20">
         <CheckoutForm
           productId={product.id}
           amount={Number(product.price_myr)}
@@ -106,7 +114,7 @@ export default async function ProductPage({
       {alsoBought.length > 0 && (
         <div className="sm:col-span-2 mt-4">
           <h2 className="text-lg font-medium mb-3">Students also bought</h2>
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             {alsoBought.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

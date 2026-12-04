@@ -14,7 +14,7 @@ function Marked({ text, marks }: { text: string; marks?: Marks }) {
 }
 
 /** Shows one block of a day card (text only, no inputs). Blocks that need the student to type or tap are handled by DayCard. */
-export default function BlockView({ b, lang }: { b: Block; lang: Lang }) {
+export default function BlockView({ b, lang, flat = false }: { b: Block; lang: Lang; flat?: boolean }) {
   const t = (l: { zh: string; en: string }) => l[lang];
   switch (b.type) {
     case "steps": return <ol className="list-decimal pl-5 space-y-1">{b.items.map((s, i) => <li key={i}>{t(s)}</li>)}</ol>;
@@ -44,6 +44,22 @@ export default function BlockView({ b, lang }: { b: Block; lang: Lang }) {
       </>
     );
     case "table":
+      // Inside the day's single task sheet: plain rows separated by lines. The week's words become small word chips.
+      if (flat && b.id === "refwords") return (
+        <ul className="flex flex-wrap gap-2 text-sm">{b.rows.map((r, i) => <li key={i} className="rounded-lg bg-cream/70 px-2.5 py-1.5"><span className="font-medium">{r[0]}</span> <span className="text-ink/60">{r[1]}</span></li>)}</ul>
+      );
+      if (flat) return (
+        <dl className="divide-y divide-ink/10 text-sm">
+          {b.rows.map((r, i) => b.head.length >= 3 ? (
+            <div key={i} className="py-2.5 first:pt-0 last:pb-0">
+              <dt className="font-medium">{r[0]}</dt>
+              {r.slice(1).map((c, j) => <dd key={j} className="mt-1"><span className="text-xs text-ink/50">{t(b.head[j + 1])}: </span>{c}</dd>)}
+            </div>
+          ) : (
+            <div key={i} className="flex gap-3 py-2 first:pt-0 last:pb-0"><dt className="w-16 shrink-0 font-medium text-clay-700">{r[0]}</dt><dd className="min-w-0">{r.slice(1).join(" ")}</dd></div>
+          ))}
+        </dl>
+      );
       // Wide tables (3 or more columns) become one card per row, so they read well on a phone.
       if (b.head.length >= 3) return (
         <div className="space-y-3">

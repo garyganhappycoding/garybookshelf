@@ -7,12 +7,13 @@ import { getProfile } from "@/lib/programme/profile";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "开始 · 陪你读书", robots: { index: false, follow: false } };
 
-export default async function StartPage() {
+export default async function StartPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const a = await requireProgramme({ allowNoBaseline: true });
   const p = await getProfile(a.userId);
-  if (p.setupDone) redirect("/programme");
+  const preview = a.isAdmin && (await searchParams).new === "1"; // admin: look at what a new student sees
+  if (p.setupDone && !preview) redirect("/programme");
   return (
-    <Shell admin={a.isAdmin}>
+    <Shell admin={a.isAdmin} step={1}>
       <StartView state={p.state} form={p.form} />
     </Shell>
   );

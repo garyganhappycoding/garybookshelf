@@ -1,3 +1,4 @@
+import BackLink from "@/components/BackLink";
 import { cookies } from "next/headers";
 import Link from "@/components/Link";
 import VoteForm from "@/components/VoteForm";
@@ -14,6 +15,7 @@ export default async function VotePage() {
   if (!poll)
     return (
       <div className="max-w-xl mx-auto px-5 py-12 text-center">
+        <BackLink href="/hi" label="Say hi" />
         <h1 className="font-hand text-4xl text-clay-700 mb-2">Vote for my next video</h1>
         <p className="text-ink/70 mb-4">There's no vote open right now. Check my Instagram story, or send me an idea.</p>
         <Link prefetch={false}  href="/question" className="btn-primary">Send an idea</Link>
@@ -37,6 +39,7 @@ export default async function VotePage() {
 
   return (
     <div className="max-w-xl mx-auto px-5 py-12">
+      <BackLink href="/hi" label="Say hi" />
       <h1 className="font-hand text-4xl text-clay-700 mb-1">Vote for my next video</h1>
       <p className="text-lg font-medium mb-1">{poll.title}</p>
       <p className="text-sm text-ink/60 mb-5">{poll.is_open ? "Tap one to vote. No account needed." : "This vote is closed. Here are the results."}</p>

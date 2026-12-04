@@ -104,7 +104,7 @@ export function makeWeek(data: WeekData): Week {
       T("交出去，对照答案。", "Submit, then compare with the answer."),
     ] },
     { id: "essay", type: "text", interactive: true, title: T("范文（先选颜色，再点你要标的词）", "Model essay (pick a colour, then tap the words to highlight)"), paragraphs: essayParas },
-    { id: "answer", type: "text", reveal: true, title: T("答案（交了之后才显示）", "Answer (shown after submitting)"), paragraphs: essayParas, highlight: marks,
+    { id: "answer", type: "text", reveal: true, title: T("标好颜色的范文", "The essay with the answers highlighted"), paragraphs: essayParas, highlight: marks,
       note: T(`蓝色是本周的 ${blue.length} 个词，都在这篇范文里。红色是范文里其他的好词好句，来自你的范文词汇表。`, `Blue = this week's ${blue.length} words, all in this essay. Red = the other good words and phrases from the essay's own vocabulary table.`) },
   ] };
 
@@ -120,7 +120,7 @@ export function makeWeek(data: WeekData): Week {
       T("交出去，看范文。", "Submit, then read the model."),
     ] },
     ...(qBlock ? [qBlock] : []),
-    { id: "model", type: "text", reveal: true, title: T("范文开头（交了之后才显示）", "Model opening (shown after submitting)"), paragraphs: opening },
+    { id: "model", type: "text", reveal: true, title: T("开头", "Opening"), paragraphs: opening },
     { id: "checks", type: "checks", title: CHECKS, items: [T("有没有用到本周的 2 个词。", "Whether you used 2 words from this week's list."), T("有没有点出主题。", "Whether the main idea is stated.")] },
   ] };
 
@@ -134,11 +134,11 @@ export function makeWeek(data: WeekData): Week {
       T("交出去，看参考。", "Submit, then read the reference."),
     ] },
     ...(qBlock ? [qBlock] : []),
-    { id: "model", type: "text", reveal: true, title: T("范文里这个要点的段落（你的范文）", "The paragraph for this point in the model essay (your essay)"), paragraphs: [d.paragraphs[kp!.idx]] },
+    { id: "model", type: "text", reveal: true, title: T("这个要点的段落", "The paragraph for this point"), paragraphs: [d.paragraphs[kp!.idx]] },
     ...(() => {
       const para = d.paragraphs[kp!.idx].toLowerCase();
       const rows = d.goodPhrases.filter((g) => para.includes(core(g.phrase).toLowerCase())).map((g) => [core(g.phrase), g.zh]);
-      return rows.length ? [{ id: "words", type: "table" as const, reveal: true, title: T("这一段用到的好词（范文词汇表）", "Good phrases used in this paragraph (the essay's vocabulary table)"), head: [T("词", "Word"), T("中文", "Chinese")], rows }] : [];
+      return rows.length ? [{ id: "words", type: "table" as const, reveal: true, title: T("这一段用到的好词", "Good phrases used in this paragraph"), head: [T("词", "Word"), T("中文", "Chinese")], rows }] : [];
     })(),
     { id: "checks", type: "checks", title: CHECKS, items: [T("4 步齐不齐。", "Whether all 4 steps are there."), T("例子是不是你自己的。", "Whether the example is your own."), T("有没有用上本周的词。", "Whether you used some of this week's words.")] },
   ] };
@@ -150,17 +150,17 @@ export function makeWeek(data: WeekData): Week {
       T("可以用本周的词。", "You may use words from this week's list."),
       T("交出去，看范文。", "Submit, then read the model."),
     ] },
-    ...(closing.length ? [{ id: "model", type: "text" as const, reveal: true, title: T("范文结尾（交了之后才显示）", "Model conclusion (shown after submitting)"), paragraphs: closing }] : []),
+    ...(closing.length ? [{ id: "model", type: "text" as const, reveal: true, title: T("结尾", "Conclusion"), paragraphs: closing }] : []),
     { id: "checks", type: "checks", title: CHECKS, items: [T("有没有总结全文的看法。", "Whether the view of the whole article is summed up."), T("有没有一句话收尾。", "Whether it ends with a closing sentence.")] },
   ] };
 
-  const sat: Day = { key: "sat", label: T("休息日", "Rest day"), minutes: 0, blocks: [{ id: "steps", type: "steps", title: TODAY, items: [T("休息。", "Rest.")] }] };
-  const sun: Day = { key: "sun", label: T("周末选做", "Weekend choice"), minutes: 0, blocks: !hasEssay ? [sat.blocks[0]] : [
+  const sat: Day = { key: "sat", label: T("第 6 天 · 休息", "Day 6 · Rest"), minutes: 0, blocks: [{ id: "steps", type: "steps", title: TODAY, items: [T("休息。", "Rest.")] }] };
+  const sun: Day = { key: "sun", label: T("第 7 天 · 选做", "Day 7 · Optional"), minutes: 0, blocks: !hasEssay ? [sat.blocks[0]] : [
     { id: "steps", type: "steps", title: TODAY, items: [
       T(`选项 A：写完整的「${title}」。用第 3 到 5 天写好的开头、主体和结尾，再补上其他段落。交给作文 AI 批改。`, `Option A: write the full piece "${title}". Use your opening, body paragraph and conclusion from days 3 to 5, then add the other paragraphs. It goes to the essay-marking AI.`),
       T("选项 B：休息。", "Option B: rest."),
     ] },
-    { id: "model", type: "text", reveal: true, title: T("参考：你的范文", "Reference: your model essay"), paragraphs: essayParas },
+    { id: "model", type: "text", reveal: true, title: T("整篇范文", "The full essay"), paragraphs: essayParas },
   ] };
 
   return {

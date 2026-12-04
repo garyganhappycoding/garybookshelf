@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { Block, Response } from "@/lib/programme/week-content";
 import { answerAction, reportAction, setInstructionLangAction, type Result } from "@/app/programme/today/actions";
 import BlockView from "./BlockView";
@@ -32,18 +32,40 @@ function Report({ id, ilang }: { id: string; ilang: "en" | "zh" }) {
   );
 }
 
-/** A reading block. On a phone it folds into an accordion (closed by default); on a laptop or iPad it is an ordinary card. */
-function Panel({ b, ilang, fold = false }: { b: Block; ilang: "en" | "zh"; fold?: boolean }) {
-  const card = <section className={`card ${fold ? "hidden md:block" : ""}`}><p className="font-medium mb-2">{b.title[ilang]}</p><BlockView b={b} lang={ilang} /></section>;
-  if (!fold) return card;
+/** A reading block on its own card. */
+function Panel({ b, ilang }: { b: Block; ilang: "en" | "zh" }) {
+  return <section className="card"><p className="font-medium mb-2">{b.title[ilang]}</p><BlockView b={b} lang={ilang} /></section>;
+}
+
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return <div className="py-4 first:pt-0 last:pb-0"><h2 className="mb-2 font-medium">{title}</h2>{children}</div>;
+}
+
+/**
+ * The task sheet: one card, the same order every writing day: what to do, the question and its analysis, how to write it, words to use.
+ * It is always open and stays there after hand-in, so the instructions never disappear.
+ */
+function Sheet({ steps, blocks, ilang }: { steps?: Block; blocks: Block[]; ilang: "en" | "zh" }) {
+  const T = (zh: string, en: string) => (ilang === "zh" ? zh : en);
+  const image = blocks.find((b) => b.id === "qimage"), question = blocks.find((b) => b.id === "question");
+  const others = blocks.filter((b) => b !== image && b !== question);
+  if (!steps && !blocks.length) return null;
   return (
-    <>
-      <details className="md:hidden rounded-2xl border border-ink/10 bg-white">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-3 font-medium">{b.title[ilang]}<span aria-hidden className="text-ink/40">＋</span></summary>
-        <div className="px-4 pb-4"><BlockView b={b} lang={ilang} /></div>
-      </details>
-      {card}
-    </>
+    <section className="card divide-y divide-ink/10">
+      {steps && <Part title={steps.title[ilang]}><BlockView b={steps} lang={ilang} /></Part>}
+      {(image || question) && (
+        <Part title={T("题目", "Question")}>
+          {image && <BlockView b={image} lang={ilang} />}
+          {question && (
+            <>
+              <p className={`mb-2 text-sm text-ink/60 ${image ? "mt-4" : ""}`}>{T("题目分析", "Question analysis")}</p>
+              <BlockView b={question} lang={ilang} flat />
+            </>
+          )}
+        </Part>
+      )}
+      {others.map((b) => <Part key={b.id} title={b.title[ilang]}><BlockView b={b} lang={ilang} flat /></Part>)}
+    </section>
   );
 }
 
@@ -51,8 +73,10 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
   const [res, action, pending] = useActionState(answerAction, init);
   const [switching, startSwitch] = useTransition();
   const [step, setStep] = useState(0);            // phone only: day 1 is three steps
-  const [rt, setRt] = useState<"mine" | "fb" | "model">("mine"); // phone only: tabs after hand-in
+  const result = useRef<HTMLDivElement>(null);
   const submitted = wasSubmitted || !!res.ok;
+  // right after hand-in, bring the student to their answer, feedback and the model answer
+  useEffect(() => { if (res.ok) result.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [res.ok]);
   const T = (zh: string, en: string) => (ilang === "zh" ? zh : en);
   const r = card.response;
   const sendable = r.kind !== "none" && !submitted;
@@ -69,41 +93,48 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
   const taSize = "text-base md:text-sm"; // 16 px on a phone, so the browser does not zoom in
   const answerLabel = r.kind === "text" && r.optional ? T("我的作文（选做）", "My essay (optional)") : T("我的答案", "My answer");
 
+  // After hand-in, always in this order: my answer, feedback, model answer. Nothing is hidden behind tabs.
   const mineBox = (
-    <section className={`card ${submitted ? show(rt === "mine") : ""}`}>
+    <section className="card">
       <p className="font-medium mb-2">{T("我的答案", "My answer")}</p>
       {answerText && r.kind !== "highlight" && <p className="whitespace-pre-wrap text-sm">{answerText}</p>}
       {r.kind === "highlight" && essay && essay.type === "text" && <HighlightEssay paragraphs={essay.paragraphs} lang={ilang} initial={marks ?? []} readOnly />}
     </section>
   );
-  const fbBox = (
-    <section className={`card ${show(rt === "fb")}`}>
+  const fbBox = r.kind === "highlight" ? null : ( // highlighting is not graded: the model answer below is the feedback
+    <section className="card">
+      <p className="font-medium mb-2">{T("反馈", "Feedback")}</p>
       {feedback ? (
-        <div className="rounded-lg bg-sage-400/20 p-3 text-sm whitespace-pre-wrap"><p className="font-medium mb-1">{T("反馈", "Feedback")}</p>{feedback}</div>
+        <div className="rounded-lg bg-sage-400/20 p-3 text-sm whitespace-pre-wrap">{feedback}</div>
       ) : aiStatus === "waiting_gary" ? (
         <p className="rounded-lg bg-yellow-100 p-3 text-sm">{T("AI 对这份答案没有把握，Gary 会亲自来看，请稍等。", "The AI is not sure about this answer. Gary will look at it himself.")}</p>
       ) : aiStatus === "failed" ? (
         <p className="rounded-lg bg-ink/5 p-3 text-sm">{T("AI 现在忙，没能给反馈。你的答案已经保存，也算完成了今天。", "The AI is busy and could not give feedback. Your answer is saved and today counts as done.")}</p>
-      ) : r.kind === "highlight" ? (
-        <p className="text-sm text-ink/60">{T("已保存。对照范文看看。", "Saved. Compare with the model.")}</p>
       ) : (
         <p className="text-sm text-ink/60">{T("答案已交。重新整理页面就能看到反馈。", "Handed in. Reload the page to see the feedback.")}</p>
       )}
       {submissionId && feedback && <div className="mt-2"><Report id={submissionId} ilang={ilang} /></div>}
     </section>
   );
+  const modelBox = submitted && modelBlocks.length > 0 && (
+    <section className="card divide-y divide-ink/10 border-sage-500/40">
+      <p className="pb-3 text-lg font-medium">{T("范文答案", "Model answer")}</p>
+      {modelBlocks.map((b) => <Part key={b.id} title={b.title[ilang]}><BlockView b={b} lang={ilang} flat /></Part>)}
+    </section>
+  );
+  const results = submitted && <div ref={result} className="scroll-mt-4 space-y-4">{mineBox}{fbBox}{modelBox}</div>;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="hidden text-ink/60 sm:inline">{T("说明的语言", "Instructions in")}:</span>
-        {(["zh", "en"] as const).map((l) => (
-          <button key={l} type="button" disabled={switching} onClick={() => startSwitch(async () => { await setInstructionLangAction(l); })}
-            className={`${ilang === l ? "btn-primary" : "btn-secondary"} text-xs min-h-10`}>{l === "zh" ? "中文" : "English"}</button>
-        ))}
-        <span className="text-xs text-ink/60">
-          {lang} · {T(`第 ${card.week.n} 周`, `Week ${card.week.n}`)} · {card.week.theme[ilang]} · {card.label[ilang]}{card.minutes ? ` · ${T("预计", "about")} ${card.minutes} ${T("分钟", "min")}` : ""}
-        </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">{card.label[ilang]}{card.minutes ? <span className="font-normal text-ink/60"> · {T("预计", "about")} {card.minutes} {T("分钟", "min")}</span> : null}</p>
+          <p className="text-xs text-ink/60">{T(`第 ${card.week.n} 周`, `Week ${card.week.n}`)} · {card.week.theme[ilang]}</p>
+        </div>
+        <button type="button" disabled={switching} onClick={() => startSwitch(async () => { await setInstructionLangAction(ilang === "zh" ? "en" : "zh"); })}
+          aria-label={T("把说明换成英文", "Show instructions in Chinese")} className="min-h-10 shrink-0 rounded-full border border-ink/15 bg-white px-3 text-xs">
+          {ilang === "zh" ? "English" : "中文"}
+        </button>
       </div>
 
       {res.gain && (
@@ -122,15 +153,6 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
           <p className="text-sm text-ink/70">{T("点这里看它背面 Gary 写给你的话", "Tap to read the note Gary wrote on its back")}</p>
         </a>
       )}
-      {submitted && (
-        <div className="md:hidden grid grid-cols-3 rounded-full border border-ink/10 bg-white p-1 text-sm" role="tablist">
-          {([["mine", T("我的答案", "My answer")], ["fb", T("反馈", "Feedback")], ["model", T("范文", "Model")]] as const).map(([k, l]) => (
-            <button key={k} type="button" role="tab" aria-selected={rt === k} onClick={() => setRt(k)} className={`min-h-11 rounded-full ${rt === k ? "bg-clay-600 font-semibold text-white" : "text-ink/60"}`}>{l}</button>
-          ))}
-        </div>
-      )}
-      {submitted && <>{mineBox}{fbBox}</>}
-
       <form action={action} className="space-y-4">
         <input type="hidden" name="day" value={day} /><input type="hidden" name="lang" value={lang} />
         {day1 && (
@@ -140,13 +162,13 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
             ))}
           </div>
         )}
-        {steps && <div className={submitted ? "hidden md:block" : ""}><Panel b={steps} ilang={ilang} /></div>}
+        {r.kind !== "text" && steps && <Panel b={steps} ilang={ilang} />}
 
-        {vocab && <div className={day1 ? show(step === 0) : submitted ? "hidden md:block" : ""}><Panel b={vocab} ilang={ilang} /></div>}
+        {vocab && <div className={day1 ? show(step === 0) : ""}><Panel b={vocab} ilang={ilang} /></div>}
         {r.kind === "sentences" && (
           <div className="grid gap-4 lg:grid-cols-2 items-start">
             {quiz && quiz.type === "quiz" && (
-              <section className={`card ${day1 ? show(step === 1) : submitted ? "hidden md:block" : ""}`}>
+              <section className={`card ${day1 ? show(step === 1) : ""}`}>
                 <p className="font-medium mb-3">{quiz.title[ilang]}</p>
                 {submitted ? <BlockView b={quiz} lang={ilang} /> : <FlashQuiz rows={quiz.rows} lang={ilang} name="qk" />}
               </section>
@@ -170,36 +192,31 @@ export default function DayCard({ day, lang, ilang, card, submitted: wasSubmitte
         )}
 
         {r.kind === "text" ? (
-          <div className={`grid gap-4 items-start ${rest.length ? "lg:grid-cols-5" : ""}`}>
-            {rest.length > 0 && (
-              <div className="space-y-3 md:space-y-4 lg:col-span-3">
-                <div className={submitted ? "hidden md:block space-y-4" : "space-y-3 md:space-y-4"}>{readBlocks.map((b) => <Panel key={b.id} b={b} ilang={ilang} fold />)}</div>
-                <div className={`space-y-3 md:space-y-4 ${submitted ? show(rt === "model") : ""}`}>{modelBlocks.map((b) => <Panel key={b.id} b={b} ilang={ilang} />)}</div>
-              </div>
+          <div className={`grid gap-4 items-start ${readBlocks.length && !submitted ? "lg:grid-cols-5" : ""}`}>
+            <div className={submitted ? "" : "lg:col-span-3"}><Sheet steps={steps} blocks={readBlocks} ilang={ilang} /></div>
+            {!submitted && (
+              <section className="card lg:col-span-2 lg:sticky lg:top-4">
+                <p className="font-medium mb-2">{answerLabel}</p>
+                <textarea name="answer" rows={r.optional ? 14 : 9} aria-label="answer" className={`w-full rounded-lg border border-ink/20 bg-white p-3 ${taSize} min-h-[11rem]`} />
+                {checks && checks.type === "checks" && (
+                  <details className="mt-2 text-sm text-ink/70"><summary className="cursor-pointer py-2">{checks.title[ilang]}</summary><BlockView b={checks} lang={ilang} /></details>
+                )}
+              </section>
             )}
-            <div className={`space-y-4 ${rest.length ? "lg:col-span-2 lg:sticky lg:top-4" : ""}`}>
-              {!submitted && (
-                <section className="card">
-                  <p className="font-medium mb-2">{answerLabel}</p>
-                  <textarea name="answer" rows={r.kind === "text" && r.optional ? 14 : 9} aria-label="answer" className={`w-full rounded-lg border border-ink/20 bg-white p-3 ${taSize} min-h-[11rem]`} />
-                </section>
-              )}
-              {checks && !submitted && <Panel b={checks} ilang={ilang} fold />}
-            </div>
           </div>
         ) : (
           <>
-            <div className={submitted ? show(rt === "model") : ""}>
-              <div className="space-y-4">{rest.map((b) => <Panel key={b.id} b={b} ilang={ilang} />)}</div>
-            </div>
-            {checks && r.kind !== "highlight" && !submitted && <Panel b={checks} ilang={ilang} fold />}
+            {readBlocks.map((b) => <Panel key={b.id} b={b} ilang={ilang} />)}
+            {checks && r.kind !== "highlight" && !submitted && <Panel b={checks} ilang={ilang} />}
           </>
         )}
+
+        {results}
 
         {sendable && (
           <>
             {/* The hand-in bar sits above the tab bar on a phone, where a thumb reaches it; on a laptop it is an ordinary button. */}
-            <div className="fixed inset-x-0 bottom-[env(safe-area-inset-bottom,0px)] z-30 border-t border-ink/10 bg-paper/95 px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-ink/10 bg-paper/95 px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
               {res.error && <p role="alert" className="mb-2 text-sm text-red-700">{res.error}</p>}
               {day1 && step < 2 ? (
                 <button type="button" onClick={() => { setStep(step + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-primary w-full min-h-12 md:hidden">

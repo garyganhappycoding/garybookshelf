@@ -10,7 +10,7 @@ export default async function ExamsPage() {
   const a = await requireProgramme();
   const p = await getProfile(a.userId);
   return (
-    <Shell active="settings" admin={a.isAdmin}>
+    <Shell active="settings" admin={a.isAdmin} back={{ href: "/programme/settings", label: "我的" }}>
       <ExamsView initial={p.exams} form={p.form} />
     </Shell>
   );

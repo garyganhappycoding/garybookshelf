@@ -41,6 +41,12 @@ Copy this template under "Entries":
 | Fisher Mode | video scripting | https://www.instagram.com/fisher_mode/ |
 
 ## Entries
+### 2026-12-04 — Three rules for the website: learnable, consistent, direct
+- Source: Gary ("the website is a bit messy, too many buttons")
+- Insight: every page should be easy to learn, keep buttons in the same place, and send the student straight to the right place.
+- Apply to garybookshelf: one shared menu (bottom bar on phones), one main button per screen, back link top left, log in returns to the same page. Audit and sources: `brand/UX-AUDIT-2026-12.md`.
+- Status: applied (committed 4 Dec 2026; 陪你读书 still closed to the public)
+
 ### 2026-11-17 — Become an "artisan" (Dan Koe) and own the audience in 2027
 - Source: Gary, citing Dan Koe
 - Insight: an artisan makes a series of products that keep people watching; it does not need huge reach, only authenticity. Not "how to do it" teaching but "what I understood, what I failed at, how I overcame it": the process, as long-form video. Gary also wants a personal place to reach his audience directly (not Instagram, which depends on the platform's reach).
