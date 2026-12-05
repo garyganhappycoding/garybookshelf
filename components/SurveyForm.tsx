@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { submitSurvey, type SurveyAnswers } from "@/actions/survey";
 import { BUY_REASONS, FORMS, GRADES, SKIP_REASONS } from "@/lib/survey";
 
@@ -10,7 +10,15 @@ type Step = "form" | "gradeBefore" | "gradeNow" | "bought" | "rating" | "reasons
 
 const choice = (on: boolean) =>
   `min-h-14 w-full rounded-2xl border px-4 text-base transition ${on ? "border-clay-600 bg-clay-400/20 font-semibold text-clay-700" : "border-ink/15 bg-white hover:border-clay-400"}`;
-const DONE_KEY = "survey-year-end-2026";
+
+export function SurveyDone() {
+  return (
+    <div className="card py-10 text-center">
+      <p className="font-hand text-4xl text-clay-700">谢谢你！</p>
+      <p className="mt-2 text-ink/70">你的答案收到了，我会看。每个账号只可以填一次。</p>
+    </div>
+  );
+}
 
 // One question per screen. Single choices move on by themselves, so most of the survey is one tap each.
 export default function SurveyForm() {
@@ -19,14 +27,6 @@ export default function SurveyForm() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [sending, start] = useTransition();
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(DONE_KEY)) setDone(true);
-    } catch {
-      /* storage blocked: just show the form */
-    }
-  }, []);
 
   // buyers also get the "what would you change" question
   const steps: Step[] = ["form", "gradeBefore", "gradeNow", "bought", "rating", "reasons", ...(a.bought ? (["improve"] as Step[]) : []), "message", "canQuote"];
@@ -44,11 +44,6 @@ export default function SurveyForm() {
       try {
         const r = await submitSurvey({ ...a, canQuote, bought: !!a.bought } as SurveyAnswers);
         if (!r.ok) return setError(r.error ?? "送不出去，请再按一次。");
-        try {
-          localStorage.setItem(DONE_KEY, "1");
-        } catch {
-          /* ignore */
-        }
         setDone(true);
       } catch {
         setError("网络有点问题，请再按一次。");
@@ -56,16 +51,7 @@ export default function SurveyForm() {
     });
   };
 
-  if (done)
-    return (
-      <div className="card py-10 text-center">
-        <p className="font-hand text-4xl text-clay-700">谢谢你！</p>
-        <p className="mt-2 text-ink/70">你的答案收到了，我会看。</p>
-        <button type="button" onClick={() => { setA(empty); setI(0); setDone(false); }} className="mt-5 text-sm text-ink/50 underline">
-          帮另一个人填一次
-        </button>
-      </div>
-    );
+  if (done) return <SurveyDone />;
 
   const list = (items: string[], value: string, key: "form" | "gradeBefore" | "gradeNow") => (
     <div className="grid gap-3">

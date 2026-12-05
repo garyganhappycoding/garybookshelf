@@ -199,3 +199,7 @@ create table if not exists public.survey_responses (
   created_at timestamptz not null default now()
 );
 alter table public.survey_responses enable row level security;
+
+-- One answer per account (applied 5 Dec 2026, migration survey_one_answer_per_account).
+alter table public.survey_responses add column if not exists user_id uuid references auth.users on delete set null;
+create unique index if not exists survey_responses_one_per_account on public.survey_responses (survey, user_id);

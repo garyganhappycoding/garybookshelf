@@ -49,6 +49,7 @@ export const config = {
     "/track/:path*",
     "/feedback",
     "/question",
+    "/survey",
     "/replies",
     "/ask-gary/:path*",
     "/api/speaking/:path*",
