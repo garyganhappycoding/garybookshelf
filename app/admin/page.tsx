@@ -127,6 +127,7 @@ export default async function AdminPage() {
             rows={[
               { href: "/admin/speaking", title: "Speaking", text: "Usage, scores, failed attempts" },
               { href: "/admin/writing", title: "Essay marking", text: "Topics, scores, reports (beta)" },
+              { href: "/admin/survey", title: "Year-end survey", text: "Answers from your story link" },
             ]}
           />
         </div>

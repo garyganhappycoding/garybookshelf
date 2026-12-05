@@ -182,3 +182,20 @@ create policy "receipts: customer read own"
 -- ============================================================
 -- Done. Next: make your own account an admin (see README step 5).
 -- ============================================================
+
+-- Year-end survey (applied 5 Dec 2026, migration survey_responses). Anonymous; written and read only by the server.
+create table if not exists public.survey_responses (
+  id uuid primary key default gen_random_uuid(),
+  survey text not null default 'year-end-2026',
+  form text not null,
+  grade_before text not null,
+  grade_now text not null,
+  bought boolean not null,
+  rating smallint not null check (rating between 1 and 10),
+  reasons text[] not null default '{}',
+  improve text,
+  message text,
+  can_quote boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.survey_responses enable row level security;
